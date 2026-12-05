@@ -1392,4 +1392,9 @@
     <string name="crown_smart_hide_mouse_unlocked">滑鼠：已解鎖</string>
     <string name="crown_smart_hide_mouse_no_signal">未收到主機游標狀態：請在用戶端設定裡開啟「低延遲本機游標」，或改用系統指標/觸控板模式</string>
     <string name="crown_smart_hide_preview">立即切換兩套方案（預覽）</string>
+
+    <string name="crown_visibility_toggle_dual_scheme">雙方案模式</string>
+    <string name="crown_visibility_toggle_select_target_a">方案一按鍵</string>
+    <string name="crown_visibility_toggle_select_target_b">方案二按鍵</string>
+    <string name="crown_visibility_toggle_summary_dual">方案一顯示 %1$d 個 / 方案二隱藏 %2$d 個，按下切換</string>
 </resources>

@@ -50,6 +50,9 @@ class VisibilityToggleButton(attributesMap: Map<String, Any>,
         /** extra_attributes 中的排除列表模式标记 */
         private const val EXTRA_EXCLUDE_MODE = "excludeMode"
 
+        /** extra_attributes 中的双方案模式标记 */
+        private const val EXTRA_DUAL_SCHEME = "dualScheme"
+
         /** element_value 的前导哨兵，与 GroupButton 保持一致 */
         private const val ID_SENTINEL = "-1"
 
@@ -109,6 +112,19 @@ class VisibilityToggleButton(attributesMap: Map<String, Any>,
 
     /** 当前是否处于「目标按键已被隐藏」的状态（运行态，不持久化） */
     private var targetsHidden = false
+
+    /** 双方案模式：按下时在方案一 / 方案二之间切换 */
+    private var dualScheme = false
+
+    /** 方案二的目标 ID 与实体，仅在双方案模式下使用 */
+    private val schemeBIds = ArrayList<Long>()
+    private val schemeBList = ArrayList<Element>()
+
+    /** 双方案模式下当前是否生效方案一（运行态，不持久化） */
+    private var schemeAActive = true
+
+    /** 双方案模式下被本按键隐藏过的按键 ID */
+    private val dualHiddenIds = HashSet<Long>()
 
     private var visibilityToggleButtonPage: SuperPageLayout? = null
     private var centralXNumberSeekbar: NumberSeekbar? = null
@@ -172,22 +188,38 @@ class VisibilityToggleButton(attributesMap: Map<String, Any>,
         try {
             val jsonObject = JsonParser.parseString(extraAttributesJson).asJsonObject
             excludeMode = jsonObject.get(EXTRA_EXCLUDE_MODE)?.asBoolean ?: false
+            dualScheme = jsonObject.get(EXTRA_DUAL_SCHEME)?.asBoolean ?: false
         } catch (e: Exception) {
             // 兼容旧数据或被手工改坏的 extra_attributes
             excludeMode = false
+            dualScheme = false
         }
     }
 
+    /**
+     * element_value 形如 "-1,id,id"；双方案模式下为 "-1,id,id;-1,id,id"，
+     * 两段分别对应方案一与方案二，这样导入导出时两段都能被重映射。
+     */
     private fun parseTargetIds(rawValue: String?) {
         targetElementIds.clear()
+        schemeBIds.clear()
         val raw = rawValue?.takeIf { it.isNotEmpty() } ?: return
-        for (segment in raw.split(",")) {
+        val parts = raw.split(";")
+        appendIds(parts.getOrNull(0), targetElementIds)
+        if (parts.size > 1) {
+            appendIds(parts[1], schemeBIds)
+        }
+    }
+
+    private fun appendIds(rawPart: String?, target: MutableList<Long>) {
+        val part = rawPart?.takeIf { it.isNotEmpty() } ?: return
+        for (segment in part.split(",")) {
             val id = segment.trim().toLongOrNull() ?: continue
             if (id == -1L) {
                 continue
             }
-            if (!targetElementIds.contains(id)) {
-                targetElementIds.add(id)
+            if (!target.contains(id)) {
+                target.add(id)
             }
         }
     }
@@ -197,20 +229,24 @@ class VisibilityToggleButton(attributesMap: Map<String, Any>,
      */
     fun linkTargetElements(allElements: List<Element>) {
         targetElementList.clear()
-        if (targetElementIds.isEmpty()) {
-            return
-        }
         val elementMap = HashMap<Long, Element>()
         for (element in allElements) {
             val id = element.elementId ?: continue
             elementMap[id] = element
         }
-        for (id in targetElementIds) {
-            val target = elementMap[id] ?: continue
-            if (target === this) {
+        linkElements(targetElementIds, targetElementList, elementMap)
+        linkElements(schemeBIds, schemeBList, elementMap)
+    }
+
+    private fun linkElements(ids: List<Long>, out: MutableList<Element>,
+                             elementMap: Map<Long, Element>) {
+        out.clear()
+        for (id in ids) {
+            val element = elementMap[id] ?: continue
+            if (element === this) {
                 continue
             }
-            targetElementList.add(target)
+            out.add(element)
         }
     }
 
@@ -238,6 +274,11 @@ class VisibilityToggleButton(attributesMap: Map<String, Any>,
      * 否则用户会看不到、点不到被隐藏的按键。
      */
     private fun updateTargetVisibility() {
+        if (dualScheme) {
+            updateDualVisibility()
+            updateTargetSummaryText()
+            return
+        }
         val targets = controlledElements()
         val shouldHide = targetsHidden && elementController.getMode() === ElementController.Mode.Normal
         val targetIds = HashSet<Long>()
@@ -268,8 +309,60 @@ class VisibilityToggleButton(attributesMap: Map<String, Any>,
         updateTargetSummaryText()
     }
 
+    /**
+     * 双方案模式：方案一组的按键在方案一生效时显示、方案二生效时隐藏；
+     * 方案二组反之。编辑 / 选择模式下一律显示。
+     */
+    private fun updateDualVisibility() {
+        val normalMode = elementController.getMode() === ElementController.Mode.Normal
+        applyDualScheme(targetElementList, shouldShow = schemeAActive, normalMode = normalMode)
+        applyDualScheme(schemeBList, shouldShow = !schemeAActive, normalMode = normalMode)
+
+        if (dualHiddenIds.isEmpty()) {
+            return
+        }
+        val stillHidden = HashSet<Long>()
+        if (normalMode) {
+            val hiddenGroup = if (schemeAActive) schemeBList else targetElementList
+            for (element in hiddenGroup) {
+                element.elementId?.let { stillHidden.add(it) }
+            }
+        }
+        val iterator = dualHiddenIds.iterator()
+        while (iterator.hasNext()) {
+            val id = iterator.next()
+            if (stillHidden.contains(id)) {
+                continue
+            }
+            elementController.elements.firstOrNull { it.elementId == id }?.visibility = View.VISIBLE
+            iterator.remove()
+        }
+    }
+
+    private fun applyDualScheme(elements: List<Element>, shouldShow: Boolean, normalMode: Boolean) {
+        for (element in elements) {
+            val id = element.elementId ?: continue
+            if (normalMode && !shouldShow) {
+                if (element.visibility == View.VISIBLE) {
+                    element.visibility = View.INVISIBLE
+                    dualHiddenIds.add(id)
+                }
+            } else if (dualHiddenIds.remove(id)) {
+                element.visibility = View.VISIBLE
+            }
+        }
+    }
+
+    /** 按键此刻是否处于「隐藏态」：单方案看 targetsHidden，双方案看是否停在方案二 */
+    private fun isInHiddenState(): Boolean = if (dualScheme) !schemeAActive else targetsHidden
+
     private fun updateTargetSummaryText() {
         val summaryView = targetSummaryView ?: return
+        if (dualScheme) {
+            summaryView.text = context.getString(R.string.crown_visibility_toggle_summary_dual,
+                    targetElementIds.size, schemeBIds.size)
+            return
+        }
         val controlledCount = controlledElements().size
         summaryView.text = if (excludeMode) {
             context.getString(R.string.crown_visibility_toggle_summary_exclude,
@@ -283,7 +376,7 @@ class VisibilityToggleButton(attributesMap: Map<String, Any>,
         val elementWidth = getElementWidth()
         val elementHeight = getElementHeight()
 
-        val currentText = if (targetsHidden) {
+        val currentText = if (isInHiddenState()) {
             if (hiddenText.isEmpty()) text ?: "" else hiddenText
         } else {
             text ?: ""
@@ -291,9 +384,9 @@ class VisibilityToggleButton(attributesMap: Map<String, Any>,
 
         val textSize = getPercent(elementHeight.toFloat(), textSizePercent.toFloat())
         paintText.textSize = textSize
-        paintText.setColor(if (targetsHidden) pressedTextColor else normalTextColor)
+        paintText.setColor(if (isInHiddenState()) pressedTextColor else normalTextColor)
         paintBorder.strokeWidth = thick.toFloat()
-        paintBorder.setColor(if (targetsHidden) pressedColor else normalColor)
+        paintBorder.setColor(if (isInHiddenState()) pressedColor else normalColor)
         paintBackground.setColor(backgroundColor)
 
         val centerX = elementWidth / 2f
@@ -329,11 +422,11 @@ class VisibilityToggleButton(attributesMap: Map<String, Any>,
     }
 
     private fun drawStateIcon(canvas: Canvas, elementWidth: Int, elementHeight: Int) {
-        val icon = if (targetsHidden) loadHiddenIcon() else loadShownIcon()
+        val icon = if (isInHiddenState()) loadHiddenIcon() else loadShownIcon()
         val inset = min(elementWidth, elementHeight) * 0.22f
         icon.setBounds(inset.toInt(), inset.toInt(),
                 (elementWidth - inset).toInt(), (elementHeight - inset).toInt())
-        icon.setTint(if (targetsHidden) pressedTextColor else normalTextColor)
+        icon.setTint(if (isInHiddenState()) pressedTextColor else normalTextColor)
         icon.draw(canvas)
     }
 
@@ -358,7 +451,11 @@ class VisibilityToggleButton(attributesMap: Map<String, Any>,
     override fun onElementTouchEvent(event: MotionEvent): Boolean {
         if (event.actionMasked == MotionEvent.ACTION_DOWN) {
             elementController.buttonVibrator()
-            targetsHidden = !targetsHidden
+            if (dualScheme) {
+                schemeAActive = !schemeAActive
+            } else {
+                targetsHidden = !targetsHidden
+            }
             updateTargetVisibility()
             invalidate()
         }
@@ -373,6 +470,7 @@ class VisibilityToggleButton(attributesMap: Map<String, Any>,
 
     override fun save() {
         val contentValues = ContentValues()
+        rebuildValue()
         contentValues.put(COLUMN_STRING_ELEMENT_TEXT, text)
         contentValues.put(COLUMN_STRING_ELEMENT_MIDDLE_VALUE, hiddenText)
         contentValues.put(COLUMN_STRING_ELEMENT_VALUE, value)
@@ -392,6 +490,7 @@ class VisibilityToggleButton(attributesMap: Map<String, Any>,
 
         val extraAttrs = JsonObject()
         extraAttrs.addProperty(EXTRA_EXCLUDE_MODE, excludeMode)
+        extraAttrs.addProperty(EXTRA_DUAL_SCHEME, dualScheme)
         contentValues.put(COLUMN_STRING_EXTRA_ATTRIBUTES, Gson().toJson(extraAttrs))
 
         elementController.updateElement(elementId!!, contentValues)
@@ -415,37 +514,60 @@ class VisibilityToggleButton(attributesMap: Map<String, Any>,
         for (id in targetElementIds) {
             builder.append(',').append(id)
         }
+        if (dualScheme && schemeBIds.isNotEmpty()) {
+            builder.append(';').append(ID_SENTINEL)
+            for (id in schemeBIds) {
+                builder.append(',').append(id)
+            }
+        }
         value = builder.toString()
     }
 
     /** 本按键此刻是否正在隐藏该按键；其它显隐控制方（智能隐藏）据此避让。 */
     fun hidesElement(element: Element): Boolean {
-        return targetsHidden &&
-                elementController.getMode() === ElementController.Mode.Normal &&
-                controlledElements().contains(element)
+        if (elementController.getMode() !== ElementController.Mode.Normal) {
+            return false
+        }
+        if (dualScheme) {
+            val hiddenGroup = if (schemeAActive) schemeBList else targetElementList
+            return hiddenGroup.contains(element)
+        }
+        return targetsHidden && controlledElements().contains(element)
     }
 
-    private fun showTargetSelectionDialog() {
+    private fun showTargetSelectionDialog(dualPartB: Boolean) {
         val candidates = candidateElements()
         CrownTargetPicker.show(
                 context,
                 candidates,
-                targetElementIds.toSet(),
+                if (dualPartB) schemeBIds.toSet() else targetElementIds.toSet(),
                 { element -> CrownTargetPicker.describe(element, context) }
         ) { pickedIds ->
-            targetElementIds.clear()
-            targetElementIds.addAll(pickedIds)
-            targetElementList.clear()
-            for (element in candidates) {
-                val id = element.elementId ?: continue
-                if (pickedIds.contains(id)) {
-                    targetElementList.add(element)
-                }
-            }
+            val thisIds = if (dualPartB) schemeBIds else targetElementIds
+            val otherIds = if (dualPartB) targetElementIds else schemeBIds
+            thisIds.clear()
+            thisIds.addAll(pickedIds)
+            // 同一个按键不能同时属于两套方案，否则两次按下会互相打架
+            otherIds.removeAll(pickedIds)
+            refreshLinkedElements(candidates)
             rebuildValue()
             save()
             updateTargetVisibility()
             updateTargetSummaryText()
+        }
+    }
+
+    private fun refreshLinkedElements(candidates: List<Element>) {
+        targetElementList.clear()
+        schemeBList.clear()
+        for (element in candidates) {
+            val id = element.elementId ?: continue
+            if (targetElementIds.contains(id)) {
+                targetElementList.add(element)
+            }
+            if (schemeBIds.contains(id)) {
+                schemeBList.add(element)
+            }
         }
     }
 
@@ -505,8 +627,34 @@ class VisibilityToggleButton(attributesMap: Map<String, Any>,
             updateTargetVisibility()
         }
 
+        val dualSchemeSwitch = page.findViewById<AppSwitchView>(R.id.page_visibility_toggle_button_dual_scheme)
+        val selectTargetButtonB = page.findViewById<LinearLayout>(R.id.page_visibility_toggle_button_select_target_b)
+        val selectTargetLabel = page.findViewById<TextView>(R.id.page_visibility_toggle_button_select_target_label)
+
+        fun refreshSelectionUi() {
+            selectTargetLabel.text = context.getString(
+                    if (dualScheme) R.string.crown_visibility_toggle_select_target_a
+                    else R.string.crown_visibility_toggle_select_target)
+            selectTargetButtonB.visibility = if (dualScheme) View.VISIBLE else View.GONE
+        }
+
+        dualSchemeSwitch.isChecked = dualScheme
+        AppSwitchStyle.apply(dualSchemeSwitch)
+        dualSchemeSwitch.setOnCheckedChangeListener { _, isChecked ->
+            dualScheme = isChecked
+            schemeAActive = true
+            save()
+            refreshSelectionUi()
+            updateTargetVisibility()
+        }
+        refreshSelectionUi()
+
+        selectTargetButtonB.setOnClickListener {
+            showTargetSelectionDialog(true)
+        }
+
         selectTargetButton.setOnClickListener {
-            showTargetSelectionDialog()
+            showTargetSelectionDialog(false)
         }
         updateTargetSummaryText()
 

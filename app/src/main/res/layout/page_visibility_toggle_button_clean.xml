@@ -107,6 +107,22 @@
                         style="@style/CrownSwitchRowControl"
                         android:id="@+id/page_visibility_toggle_button_exclude_mode"/>
                 </LinearLayout>
+
+                <!-- 双方案模式：按下时在方案一 / 方案二之间切换 -->
+                <LinearLayout
+                    style="@style/CrownSwitchRow">
+                    <TextView
+                        android:labelFor="@id/page_visibility_toggle_button_dual_scheme"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="@string/crown_visibility_toggle_dual_scheme"
+                        android:textSize="13sp"
+                        android:textColor="@color/crown_text_primary"/>
+                    <com.limelight.utils.AppSwitchView
+                        style="@style/CrownSwitchRowControl"
+                        android:id="@+id/page_visibility_toggle_button_dual_scheme"/>
+                </LinearLayout>
             </LinearLayout>
 
             <!-- 目标按键卡片 -->
@@ -135,10 +151,35 @@
                     android:gravity="center_vertical"
                     android:paddingHorizontal="12dp">
                     <TextView
+                        android:id="@+id/page_visibility_toggle_button_select_target_label"
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
                         android:text="@string/crown_visibility_toggle_select_target"
+                        android:textSize="14sp"
+                        android:textColor="@color/crown_text_primary"/>
+                    <androidx.appcompat.widget.AppCompatImageView
+                        android:layout_width="24dp"
+                        android:layout_height="24dp"
+                        android:importantForAccessibility="no"
+                        android:src="@drawable/phc_caret_right"
+                        app:tint="@color/crown_text_secondary"/>
+                </LinearLayout>
+
+                <LinearLayout
+                    android:id="@+id/page_visibility_toggle_button_select_target_b"
+                    android:orientation="horizontal"
+                    android:layout_width="match_parent"
+                    android:layout_height="44dp"
+                    android:layout_marginTop="8dp"
+                    android:background="@drawable/crown_config_input_bg"
+                    android:gravity="center_vertical"
+                    android:paddingHorizontal="12dp">
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="@string/crown_visibility_toggle_select_target_b"
                         android:textSize="14sp"
                         android:textColor="@color/crown_text_primary"/>
                     <androidx.appcompat.widget.AppCompatImageView

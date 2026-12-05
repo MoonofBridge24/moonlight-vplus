@@ -19,4 +19,8 @@ internal object ElementReferenceRemapper {
         val newId = oldId?.let(resolveId)
         if (newId == null) segment else "gb$newId${segment.substring(action.length)}"
     }
+
+    /** Dual-scheme lists use "-1,id,id;-1,id,id"; each segment is remapped like a group. */
+    fun dualGroup(value: String?, resolveId: (Long) -> Long?): String =
+        value.orEmpty().split(';').joinToString(";") { segment -> group(segment, resolveId) }
 }

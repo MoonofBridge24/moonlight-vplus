@@ -2749,4 +2749,9 @@ Tap again to replace it.</string>
     <string name="crown_smart_hide_mouse_unlocked">Mouse: unlocked</string>
     <string name="crown_smart_hide_mouse_no_signal">No cursor signal from the host: enable "low latency local cursor" or switch to system pointer / trackpad mode</string>
     <string name="crown_smart_hide_preview">Toggle schemes now (preview)</string>
+
+    <string name="crown_visibility_toggle_dual_scheme">Dual scheme mode</string>
+    <string name="crown_visibility_toggle_select_target_a">Scheme A buttons</string>
+    <string name="crown_visibility_toggle_select_target_b">Scheme B buttons</string>
+    <string name="crown_visibility_toggle_summary_dual">Scheme A: %1$d buttons shown / Scheme B: %2$d buttons hidden, press to switch</string>
 </resources>
