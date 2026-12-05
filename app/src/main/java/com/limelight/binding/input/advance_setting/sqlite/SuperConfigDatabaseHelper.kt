@@ -482,6 +482,7 @@ class SuperConfigDatabaseHelper(context: Context?) :
             val oldValue = element.getAsString(Element.COLUMN_STRING_ELEMENT_VALUE)
             val newValue = when (element.getAsLong(Element.COLUMN_INT_ELEMENT_TYPE)?.toInt()) {
                 Element.ELEMENT_TYPE_GROUP_BUTTON -> ElementReferenceRemapper.group(oldValue, resolveId)
+                Element.ELEMENT_TYPE_VISIBILITY_TOGGLE_BUTTON -> ElementReferenceRemapper.group(oldValue, resolveId)
                 Element.ELEMENT_TYPE_WHEEL_PAD -> {
                     if (oldValue.isNullOrEmpty()) continue
                     ElementReferenceRemapper.wheel(oldValue, resolveId)

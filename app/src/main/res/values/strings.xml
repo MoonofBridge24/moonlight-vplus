@@ -2707,4 +2707,26 @@ Tap again to replace it.</string>
     <!-- Special key panel: import result stats -->
     <string name="special_key_import_result">Added %1$d, updated %2$d</string>
     <!-- Special key panel: list edit hint -->
+    <!-- Crown visibility toggle button -->
+    <string name="crown_visibility_toggle_title">Visibility toggle button</string>
+    <string name="crown_visibility_toggle_show_text">Text when targets are visible</string>
+    <string name="crown_visibility_toggle_hide_text">Text when targets are hidden</string>
+    <string name="crown_visibility_toggle_default_show_text">ON</string>
+    <string name="crown_visibility_toggle_default_hide_text">OFF</string>
+    <string name="crown_visibility_toggle_exclude_mode">Exclude list mode</string>
+    <string name="crown_visibility_toggle_section_target">Target buttons</string>
+    <string name="crown_visibility_toggle_select_target">Select buttons</string>
+    <string name="crown_visibility_toggle_target_title">Select buttons to control</string>
+    <string name="crown_visibility_toggle_select_all">Select all</string>
+    <string name="crown_visibility_toggle_select_none">Clear all</string>
+    <string name="crown_visibility_toggle_no_target">There are no other buttons on the canvas yet.</string>
+    <string name="crown_visibility_toggle_summary_empty">No buttons selected</string>
+    <string name="crown_visibility_toggle_summary_include">Include list: controlling %1$d button(s)</string>
+    <string name="crown_visibility_toggle_summary_exclude">Exclude list: controlling %1$d of %2$d button(s)</string>
+    <string name="crown_visibility_toggle_unknown_element">Button</string>
+    <string name="crown_visibility_toggle_color_border">Border color</string>
+    <string name="crown_visibility_toggle_color_pressed">Pressed color</string>
+    <string name="crown_visibility_toggle_color_background">Background color</string>
+    <string name="crown_visibility_toggle_color_text">Text color</string>
+    <string name="crown_visibility_toggle_color_text_pressed">Pressed text color</string>
 </resources>

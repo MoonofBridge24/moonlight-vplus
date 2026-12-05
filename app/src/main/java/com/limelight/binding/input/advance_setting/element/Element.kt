@@ -51,6 +51,7 @@ abstract class Element(attributesMap: Map<String, Any>, elementController: Eleme
         const val ELEMENT_TYPE_DIGITAL_MOVABLE_BUTTON = 2
         const val ELEMENT_TYPE_DIGITAL_COMBINE_BUTTON = 3
         const val ELEMENT_TYPE_GROUP_BUTTON = 4
+        const val ELEMENT_TYPE_VISIBILITY_TOGGLE_BUTTON = 5
         const val ELEMENT_TYPE_DIGITAL_PAD = 20
         const val ELEMENT_TYPE_ANALOG_STICK = 30
         const val ELEMENT_TYPE_DIGITAL_STICK = 31

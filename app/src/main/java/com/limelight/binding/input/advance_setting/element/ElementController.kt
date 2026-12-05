@@ -321,6 +321,8 @@ class ElementController(private val controllerManager: ControllerManager, layout
             WheelPad.getInitialInfo())
         bindAddElementButton(R.id.page_edit_add_group_button,
             GroupButton.getInitialInfo())
+        bindAddElementButton(R.id.page_edit_add_visibility_toggle_button,
+            VisibilityToggleButton.getInitialInfo())
         val dragEditSwitch = pageEdit.findViewById<SwitchCompat?>(R.id.page_edit_drag_edit_switch)
         if (dragEditSwitch != null) {
             AppSwitchStyle.apply(dragEditSwitch)
@@ -421,6 +423,8 @@ class ElementController(private val controllerManager: ControllerManager, layout
 
         // 用于在第二阶段链接关系的 GroupButton 列表
         val groupButtonsToLink = ArrayList<GroupButton>()
+        // 用于在第二阶段链接关系的显隐控制按键列表
+        val visibilityTogglesToLink = ArrayList<VisibilityToggleButton>()
 
         // --- 阶段一：创建所有 Element 对象 ---
         // 遍历所有 elementId，不区分类型，统一调用 loadElement 创建对象
@@ -430,6 +434,8 @@ class ElementController(private val controllerManager: ControllerManager, layout
             // 如果创建的是一个 GroupButton，将其添加到待链接列表
             if (newElement is GroupButton) {
                 groupButtonsToLink.add(newElement as GroupButton)
+            } else if (newElement is VisibilityToggleButton) {
+                visibilityTogglesToLink.add(newElement)
             }
         }
 
@@ -438,6 +444,11 @@ class ElementController(private val controllerManager: ControllerManager, layout
         for (gb in groupButtonsToLink) {
             // 调用我们将在 GroupButton 类中添加的新方法
             gb.linkChildElements(elementList)
+        }
+
+        // --- 阶段二（续）：链接显隐控制按键的目标按键 ---
+        for (toggle in visibilityTogglesToLink) {
+            toggle.linkTargetElements(elementList)
         }
     }
 
@@ -493,6 +504,9 @@ class ElementController(private val controllerManager: ControllerManager, layout
                 this,
                 pageDeviceController,
                 controllerManager.superPagesController!!,
+                context)
+            Element.ELEMENT_TYPE_VISIBILITY_TOGGLE_BUTTON -> VisibilityToggleButton(attributesMap,
+                this,
                 context)
             Element.ELEMENT_TYPE_DIGITAL_PAD -> DigitalPad(attributesMap,
                 this,

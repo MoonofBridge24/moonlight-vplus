@@ -1350,4 +1350,26 @@
     <string name="special_key_import_result">新增 %1$d 個，更新 %2$d 個</string>
     <!-- Special key panel: list edit hint -->
     <string name="crown_store_my_empty_message">可以在這裡匯入設定檔，或在串流中開啟「Crown → 切換配置 → 佈局」並新增。</string>
+    <!-- 皇冠顯隱控制按鍵 -->
+    <string name="crown_visibility_toggle_title">顯隱控制按鍵</string>
+    <string name="crown_visibility_toggle_show_text">顯示態文字</string>
+    <string name="crown_visibility_toggle_hide_text">隱藏態文字</string>
+    <string name="crown_visibility_toggle_default_show_text">顯示</string>
+    <string name="crown_visibility_toggle_default_hide_text">隱藏</string>
+    <string name="crown_visibility_toggle_exclude_mode">排除清單模式</string>
+    <string name="crown_visibility_toggle_section_target">目標按鍵</string>
+    <string name="crown_visibility_toggle_select_target">選擇按鍵</string>
+    <string name="crown_visibility_toggle_target_title">選擇要控制的按鍵</string>
+    <string name="crown_visibility_toggle_select_all">全選</string>
+    <string name="crown_visibility_toggle_select_none">取消全選</string>
+    <string name="crown_visibility_toggle_no_target">畫面上還沒有其它按鍵。</string>
+    <string name="crown_visibility_toggle_summary_empty">尚未選擇按鍵</string>
+    <string name="crown_visibility_toggle_summary_include">包含清單：控制 %1$d 個按鍵</string>
+    <string name="crown_visibility_toggle_summary_exclude">排除清單：控制 %1$d 個（共 %2$d 個）按鍵</string>
+    <string name="crown_visibility_toggle_unknown_element">按鍵</string>
+    <string name="crown_visibility_toggle_color_border">邊框顏色</string>
+    <string name="crown_visibility_toggle_color_pressed">按下顏色</string>
+    <string name="crown_visibility_toggle_color_background">背景顏色</string>
+    <string name="crown_visibility_toggle_color_text">文字顏色</string>
+    <string name="crown_visibility_toggle_color_text_pressed">按下文字顏色</string>
 </resources>

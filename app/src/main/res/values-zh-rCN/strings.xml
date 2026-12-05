@@ -2627,4 +2627,26 @@
     <!-- Special key panel: import result stats -->
     <string name="special_key_import_result">新增 %1$d 个，更新 %2$d 个</string>
     <!-- Special key panel: list edit hint -->
+    <!-- 皇冠显隐控制按键 -->
+    <string name="crown_visibility_toggle_title">显隐控制按键</string>
+    <string name="crown_visibility_toggle_show_text">显示态文本</string>
+    <string name="crown_visibility_toggle_hide_text">隐藏态文本</string>
+    <string name="crown_visibility_toggle_default_show_text">显示</string>
+    <string name="crown_visibility_toggle_default_hide_text">隐藏</string>
+    <string name="crown_visibility_toggle_exclude_mode">排除列表模式</string>
+    <string name="crown_visibility_toggle_section_target">目标按键</string>
+    <string name="crown_visibility_toggle_select_target">选择按键</string>
+    <string name="crown_visibility_toggle_target_title">选择要控制的按键</string>
+    <string name="crown_visibility_toggle_select_all">全选</string>
+    <string name="crown_visibility_toggle_select_none">取消全选</string>
+    <string name="crown_visibility_toggle_no_target">画布上还没有其它按键。</string>
+    <string name="crown_visibility_toggle_summary_empty">尚未选择按键</string>
+    <string name="crown_visibility_toggle_summary_include">包含列表：控制 %1$d 个按键</string>
+    <string name="crown_visibility_toggle_summary_exclude">排除列表：控制 %1$d 个（共 %2$d 个）按键</string>
+    <string name="crown_visibility_toggle_unknown_element">按键</string>
+    <string name="crown_visibility_toggle_color_border">边框颜色</string>
+    <string name="crown_visibility_toggle_color_pressed">按下颜色</string>
+    <string name="crown_visibility_toggle_color_background">背景颜色</string>
+    <string name="crown_visibility_toggle_color_text">文字颜色</string>
+    <string name="crown_visibility_toggle_color_text_pressed">按下文字颜色</string>
 </resources>
