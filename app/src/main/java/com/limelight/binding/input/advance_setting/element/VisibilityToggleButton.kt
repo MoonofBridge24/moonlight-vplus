@@ -1,7 +1,6 @@
 //显隐控制按键
 package com.limelight.binding.input.advance_setting.element
 
-import android.app.AlertDialog
 import android.content.ContentValues
 import android.content.Context
 import android.graphics.Canvas
@@ -12,15 +11,10 @@ import android.util.DisplayMetrics
 import android.view.LayoutInflater
 import android.view.MotionEvent
 import android.view.View
-import android.view.ViewGroup
 import android.widget.Button
 import android.widget.LinearLayout
-import android.widget.ScrollView
 import android.widget.SeekBar
 import android.widget.TextView
-
-import androidx.core.content.ContextCompat
-
 import com.google.gson.Gson
 import com.google.gson.JsonObject
 import com.google.gson.JsonParser
@@ -29,7 +23,6 @@ import com.limelight.R
 import com.limelight.binding.input.advance_setting.superpage.ElementEditText
 import com.limelight.binding.input.advance_setting.superpage.NumberSeekbar
 import com.limelight.binding.input.advance_setting.superpage.SuperPageLayout
-import com.limelight.utils.AppDialogStyler
 import com.limelight.utils.AppSwitchStyle
 import com.limelight.utils.AppSwitchView
 
@@ -274,21 +267,6 @@ class VisibilityToggleButton(attributesMap: Map<String, Any>,
         }
     }
 
-    private fun describeElement(element: Element): String {
-        val title = element.getCrownInspectorTitle()
-        val name = if (title.isEmpty()) {
-            context.getString(R.string.crown_visibility_toggle_unknown_element)
-        } else {
-            title
-        }
-        val id = element.elementId
-        return if (id == null) name else "$name #${id.toString().takeLast(4)}"
-    }
-
-    private fun dp(value: Int): Int {
-        return (value * resources.displayMetrics.density + 0.5f).toInt()
-    }
-
     override fun onElementDraw(canvas: Canvas) {
         val elementWidth = getElementWidth()
         val elementHeight = getElementHeight()
@@ -392,95 +370,35 @@ class VisibilityToggleButton(attributesMap: Map<String, Any>,
         value = builder.toString()
     }
 
+    /** 本按键此刻是否正在隐藏该按键；其它显隐控制方（智能隐藏）据此避让。 */
+    fun hidesElement(element: Element): Boolean {
+        return targetsHidden &&
+                elementController.getMode() === ElementController.Mode.Normal &&
+                controlledElements().contains(element)
+    }
+
     private fun showTargetSelectionDialog() {
         val candidates = candidateElements()
-        val checkViews = ArrayList<AppSwitchView>()
-
-        val container = LinearLayout(context)
-        container.orientation = LinearLayout.VERTICAL
-        container.setPadding(dp(12), dp(4), dp(12), dp(4))
-
-        if (candidates.isEmpty()) {
-            val emptyView = TextView(context)
-            emptyView.text = context.getString(R.string.crown_visibility_toggle_no_target)
-            emptyView.setPadding(dp(8), dp(12), dp(8), dp(12))
-            container.addView(emptyView, LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
-        }
-
-        for (element in candidates) {
-            val switchView = AppSwitchView(context)
-            switchView.text = describeElement(element)
-            switchView.textSize = 13f
-            switchView.setTextColor(ContextCompat.getColor(context, R.color.crown_text_primary))
-            switchView.isChecked = targetElementList.contains(element)
-            switchView.setPadding(dp(8), dp(6), dp(8), dp(6))
-            AppSwitchStyle.apply(switchView)
-            checkViews.add(switchView)
-            container.addView(switchView, LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
-        }
-
-        val scrollView = ScrollView(context)
-        scrollView.addView(container)
-        scrollView.layoutParams = LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f)
-
-        val selectAllButton = Button(context)
-        selectAllButton.setOnClickListener {
-            val allChecked = checkViews.isNotEmpty() && checkViews.all { it.isChecked }
-            for (view in checkViews) {
-                view.isChecked = !allChecked
-            }
-            updateSelectAllLabel(selectAllButton, checkViews)
-        }
-        for (view in checkViews) {
-            view.setOnCheckedChangeListener { _, _ -> updateSelectAllLabel(selectAllButton, checkViews) }
-        }
-        updateSelectAllLabel(selectAllButton, checkViews)
-
-        val dialogLayout = LinearLayout(context)
-        dialogLayout.orientation = LinearLayout.VERTICAL
-        dialogLayout.setPadding(dp(12), dp(8), dp(12), dp(0))
-        dialogLayout.addView(selectAllButton, LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
-        dialogLayout.addView(scrollView)
-
-        val dialog = AlertDialog.Builder(context, R.style.AppDialogStyle)
-                .setTitle(R.string.crown_visibility_toggle_target_title)
-                .setView(dialogLayout)
-                .setPositiveButton(R.string.dialog_button_ok) { _, _ ->
-                    applyTargetSelection(candidates, checkViews)
+        CrownTargetPicker.show(
+                context,
+                candidates,
+                targetElementIds.toSet(),
+                { element -> CrownTargetPicker.describe(element, context) }
+        ) { pickedIds ->
+            targetElementIds.clear()
+            targetElementIds.addAll(pickedIds)
+            targetElementList.clear()
+            for (element in candidates) {
+                val id = element.elementId ?: continue
+                if (pickedIds.contains(id)) {
+                    targetElementList.add(element)
                 }
-                .setNegativeButton(R.string.dialog_button_cancel, null)
-                .create()
-        dialog.setOnShowListener { AppDialogStyler.styleAlertDialog(dialog, context) }
-        dialog.show()
-    }
-
-    private fun updateSelectAllLabel(button: Button, checkViews: List<AppSwitchView>) {
-        val allChecked = checkViews.isNotEmpty() && checkViews.all { it.isChecked }
-        button.text = context.getString(
-                if (allChecked) R.string.crown_visibility_toggle_select_none
-                else R.string.crown_visibility_toggle_select_all)
-    }
-
-    private fun applyTargetSelection(candidates: List<Element>, checkViews: List<AppSwitchView>) {
-        targetElementIds.clear()
-        targetElementList.clear()
-        for (index in candidates.indices) {
-            if (!checkViews[index].isChecked) {
-                continue
             }
-            val element = candidates[index]
-            val id = element.elementId ?: continue
-            targetElementIds.add(id)
-            targetElementList.add(element)
+            rebuildValue()
+            save()
+            updateTargetVisibility()
+            updateTargetSummaryText()
         }
-        rebuildValue()
-        save()
-        updateTargetVisibility()
-        updateTargetSummaryText()
     }
 
     override fun getInfoPage(): SuperPageLayout {

@@ -2649,4 +2649,14 @@
     <string name="crown_visibility_toggle_color_background">背景颜色</string>
     <string name="crown_visibility_toggle_color_text">文字颜色</string>
     <string name="crown_visibility_toggle_color_text_pressed">按下文字颜色</string>
+    <!-- 皇冠智能隐藏 -->
+    <string name="crown_edit_section_visibility">按键显示/隐藏</string>
+    <string name="crown_smart_hide_title">智能隐藏</string>
+    <string name="crown_smart_hide_dialog_title">智能隐藏</string>
+    <string name="crown_smart_hide_enable">被控端鼠标解锁时隐藏按键</string>
+    <string name="crown_smart_hide_exclude_mode">排除列表模式</string>
+    <string name="crown_smart_hide_select_target">选择按键（已选 %1$d 个）</string>
+    <string name="crown_smart_hide_summary_disabled">未启用</string>
+    <string name="crown_smart_hide_summary_include">包含列表：鼠标解锁时隐藏 %1$d 个按键</string>
+    <string name="crown_smart_hide_summary_exclude">排除列表：鼠标解锁时隐藏 %1$d 个按键</string>
 </resources>

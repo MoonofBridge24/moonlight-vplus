@@ -255,12 +255,46 @@
                     <ImageView style="@style/CrownEditActionArrow" />
                 </LinearLayout>
 
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="2dp"
+                    android:layout_marginTop="8dp"
+                    android:layout_marginBottom="5dp"
+                    android:text="@string/crown_edit_section_visibility"
+                    style="@style/CrownSectionLabel" />
+
                 <LinearLayout
                     android:id="@+id/page_edit_add_visibility_toggle_button"
                     style="@style/CrownEditActionRow"
                     android:contentDescription="@string/crown_visibility_toggle_title">
                     <TextView style="@style/CrownEditActionLabel" android:text="@string/crown_visibility_toggle_title" />
                     <ImageView style="@style/CrownEditActionArrow" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:id="@+id/page_edit_smart_hide_row"
+                    style="@style/CrownEditActionRow"
+                    android:layout_height="wrap_content"
+                    android:minHeight="46dp"
+                    android:orientation="vertical"
+                    android:paddingTop="8dp"
+                    android:paddingBottom="8dp"
+                    android:contentDescription="@string/crown_smart_hide_title">
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="@string/crown_smart_hide_title"
+                        android:textColor="@color/crown_text_primary"
+                        android:textSize="13sp" />
+                    <TextView
+                        android:id="@+id/page_edit_smart_hide_summary"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:text="@string/crown_smart_hide_summary_disabled"
+                        android:textColor="@color/crown_text_secondary"
+                        android:textSize="11sp" />
                 </LinearLayout>
 
                 <TextView

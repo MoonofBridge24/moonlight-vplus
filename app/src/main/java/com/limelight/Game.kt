@@ -3235,6 +3235,22 @@ class Game : ThemedComponentActivity(), SurfaceHolder.Callback,
             hotspotY,
             bgraPixels
         )
+        // 被控端光标可见 = 鼠标解锁（打开背包、呼出界面），用于皇冠智能隐藏
+        notifyCrownHostCursorVisibility(
+            (flags and MoonBridge.LI_CURSOR_UPDATE_FLAG_VISIBLE) != 0
+        )
+    }
+
+    private var lastCrownHostCursorVisible: Boolean? = null
+
+    private fun notifyCrownHostCursorVisibility(visible: Boolean) {
+        if (lastCrownHostCursorVisible == visible) {
+            return
+        }
+        lastCrownHostCursorVisible = visible
+        runOnUiThread {
+            controllerManager?.elementController?.onHostCursorVisibilityChanged(visible)
+        }
     }
 
     private fun updateStreamViewSize(width: Int, height: Int, forceFixedSize: Boolean) {

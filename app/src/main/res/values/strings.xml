@@ -2729,4 +2729,14 @@ Tap again to replace it.</string>
     <string name="crown_visibility_toggle_color_background">Background color</string>
     <string name="crown_visibility_toggle_color_text">Text color</string>
     <string name="crown_visibility_toggle_color_text_pressed">Pressed text color</string>
+    <!-- Crown smart hide -->
+    <string name="crown_edit_section_visibility">Visibility</string>
+    <string name="crown_smart_hide_title">Smart hide</string>
+    <string name="crown_smart_hide_dialog_title">Smart hide</string>
+    <string name="crown_smart_hide_enable">Hide buttons when the host cursor is unlocked</string>
+    <string name="crown_smart_hide_exclude_mode">Exclude list mode</string>
+    <string name="crown_smart_hide_select_target">Select buttons (%1$d selected)</string>
+    <string name="crown_smart_hide_summary_disabled">Off</string>
+    <string name="crown_smart_hide_summary_include">Include list: %1$d button(s) hidden while the cursor is unlocked</string>
+    <string name="crown_smart_hide_summary_exclude">Exclude list: %1$d button(s) hidden while the cursor is unlocked</string>
 </resources>

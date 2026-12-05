@@ -1,5 +1,6 @@
 package com.limelight.binding.input.advance_setting.element
 
+import android.app.AlertDialog
 import android.content.ContentValues
 import android.content.Context
 import android.content.SharedPreferences
@@ -27,7 +28,9 @@ import android.widget.SeekBar
 import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.widget.SwitchCompat
+import com.limelight.utils.AppDialogStyler
 import com.limelight.utils.AppSwitchStyle
+import com.limelight.utils.AppSwitchView
 
 import com.limelight.Game
 import com.limelight.LimeLog
@@ -45,6 +48,7 @@ import com.limelight.binding.input.advance_setting.superpage.SuperPagesControlle
 
 import java.util.ArrayList
 import java.util.HashMap
+import java.util.HashSet
 
 class ElementController(private val controllerManager: ControllerManager, layout: FrameLayout, context: Context) {
 
@@ -85,6 +89,14 @@ class ElementController(private val controllerManager: ControllerManager, layout
 
     // 拖动编辑开关变量
     private var dragEditEnabled = true
+
+    // 智能隐藏：被控端鼠标解锁（打开背包、呼出界面）时隐藏目标按键，锁定时（控制视角）恢复
+    private val smartHideSettings = SmartHideSettings(context)
+    private var smartHideEnabled = false
+    private var smartHideExcludeMode = false
+    private val smartHideTargetIds = ArrayList<Long>()
+    private val smartHiddenElementIds = HashSet<Long>()
+    private var hostCursorVisible: Boolean? = null
 
     init {
         this.pageEdit = LayoutInflater.from(context).inflate(R.layout.page_edit, null) as SuperPageLayout
@@ -323,6 +335,15 @@ class ElementController(private val controllerManager: ControllerManager, layout
             GroupButton.getInitialInfo())
         bindAddElementButton(R.id.page_edit_add_visibility_toggle_button,
             VisibilityToggleButton.getInitialInfo())
+        val smartHideRow = pageEdit.findViewById<View>(R.id.page_edit_smart_hide_row)
+        if (smartHideRow != null) {
+            smartHideRow.setOnClickListener(object : View.OnClickListener {
+                override fun onClick(v: View) {
+                    showSmartHideDialog()
+                }
+            })
+        }
+        updateSmartHideSummary()
         val dragEditSwitch = pageEdit.findViewById<SwitchCompat?>(R.id.page_edit_drag_edit_switch)
         if (dragEditSwitch != null) {
             AppSwitchStyle.apply(dragEditSwitch)
@@ -450,6 +471,172 @@ class ElementController(private val controllerManager: ControllerManager, layout
         for (toggle in visibilityTogglesToLink) {
             toggle.linkTargetElements(elementList)
         }
+
+        // --- 阶段三：恢复当前配置的智能隐藏设置 ---
+        reloadSmartHide(configId)
+    }
+
+    /**
+     * 智能隐藏：被控端光标可见性变化时调用。
+     * 光标可见 = 鼠标解锁（打开背包、呼出菜单），此时隐藏目标按键；
+     * 光标不可见 = 鼠标被锁定（正在控制视角），此时恢复显示。
+     */
+    fun onHostCursorVisibilityChanged(visible: Boolean) {
+        if (hostCursorVisible == visible) {
+            return
+        }
+        hostCursorVisible = visible
+        applySmartHide()
+        updateSmartHideSummary()
+    }
+
+    private fun reloadSmartHide(configId: Long) {
+        val state = smartHideSettings.load(configId)
+        smartHideEnabled = state.enabled
+        smartHideExcludeMode = state.excludeMode
+        smartHideTargetIds.clear()
+        smartHideTargetIds.addAll(state.targetIds)
+        smartHiddenElementIds.clear()
+        applySmartHide()
+        updateSmartHideSummary()
+    }
+
+    private fun saveSmartHideSettings() {
+        smartHideSettings.save(currentConfigId, SmartHideSettings.State(
+            enabled = smartHideEnabled,
+            excludeMode = smartHideExcludeMode,
+            targetIds = ArrayList(smartHideTargetIds)))
+    }
+
+    private fun smartHideControlledElements(): List<Element> {
+        if (!smartHideEnabled) {
+            return emptyList()
+        }
+        val result = ArrayList<Element>()
+        for (element in elementList) {
+            val id = element.elementId ?: continue
+            val inList = smartHideTargetIds.contains(id)
+            if (if (smartHideExcludeMode) !inList else inList) {
+                result.add(element)
+            }
+        }
+        return result
+    }
+
+    private fun isHiddenByVisibilityToggle(element: Element): Boolean {
+        for (candidate in elementList) {
+            if (candidate is VisibilityToggleButton && candidate.hidesElement(element)) {
+                return true
+            }
+        }
+        return false
+    }
+
+    private fun applySmartHide() {
+        val shouldHide = smartHideEnabled &&
+                hostCursorVisible == false &&
+                mode === Mode.Normal
+        val controlled = smartHideControlledElements()
+        val controlledIds = HashSet<Long>()
+        for (element in controlled) {
+            val id = element.elementId ?: continue
+            controlledIds.add(id)
+            val hiddenByToggle = isHiddenByVisibilityToggle(element)
+            if (shouldHide) {
+                if (element.visibility == View.VISIBLE && !hiddenByToggle) {
+                    element.visibility = View.INVISIBLE
+                    smartHiddenElementIds.add(id)
+                }
+            } else if (smartHiddenElementIds.remove(id)) {
+                if (!hiddenByToggle) {
+                    element.visibility = View.VISIBLE
+                }
+            }
+        }
+        // 目标被删除或移出列表后，回收本系统留下的隐藏状态，避免按键永久消失
+        for (id in ArrayList(smartHiddenElementIds)) {
+            if (controlledIds.contains(id)) {
+                continue
+            }
+            smartHiddenElementIds.remove(id)
+            val element = findElementById(id) ?: continue
+            if (!isHiddenByVisibilityToggle(element)) {
+                element.visibility = View.VISIBLE
+            }
+        }
+    }
+
+    private fun updateSmartHideSummary() {
+        val summaryView = pageEdit.findViewById<View>(R.id.page_edit_smart_hide_summary) as? TextView
+        summaryView?.text = describeSmartHideState()
+    }
+
+    private fun describeSmartHideState(): String {
+        if (!smartHideEnabled) {
+            return context.getString(R.string.crown_smart_hide_summary_disabled)
+        }
+        val count = smartHideControlledElements().size
+        return if (smartHideExcludeMode) {
+            context.getString(R.string.crown_smart_hide_summary_exclude, count)
+        } else {
+            context.getString(R.string.crown_smart_hide_summary_include, count)
+        }
+    }
+
+    private fun showSmartHideDialog() {
+        val density = context.resources.displayMetrics.density
+        val padding = (12 * density + 0.5f).toInt()
+
+        val dialogLayout = LinearLayout(context)
+        dialogLayout.orientation = LinearLayout.VERTICAL
+        dialogLayout.setPadding(padding, padding, padding, 0)
+
+        val enableSwitch = AppSwitchView(context)
+        enableSwitch.text = context.getString(R.string.crown_smart_hide_enable)
+        enableSwitch.isChecked = smartHideEnabled
+        AppSwitchStyle.apply(enableSwitch)
+        dialogLayout.addView(enableSwitch)
+
+        val excludeSwitch = AppSwitchView(context)
+        excludeSwitch.text = context.getString(R.string.crown_smart_hide_exclude_mode)
+        excludeSwitch.isChecked = smartHideExcludeMode
+        AppSwitchStyle.apply(excludeSwitch)
+        dialogLayout.addView(excludeSwitch)
+
+        val selectButton = Button(context)
+        selectButton.text = context.getString(
+            R.string.crown_smart_hide_select_target, smartHideTargetIds.size)
+        selectButton.setOnClickListener(object : View.OnClickListener {
+            override fun onClick(v: View) {
+                CrownTargetPicker.show(
+                    context,
+                    ArrayList(elementList),
+                    smartHideTargetIds.toSet(),
+                    { element -> CrownTargetPicker.describe(element, context) }
+                ) { pickedIds ->
+                    smartHideTargetIds.clear()
+                    smartHideTargetIds.addAll(pickedIds)
+                    selectButton.text = context.getString(
+                        R.string.crown_smart_hide_select_target, smartHideTargetIds.size)
+                }
+            }
+        })
+        dialogLayout.addView(selectButton)
+
+        val dialog = AlertDialog.Builder(context, R.style.AppDialogStyle)
+            .setTitle(R.string.crown_smart_hide_dialog_title)
+            .setView(dialogLayout)
+            .setPositiveButton(android.R.string.ok) { _, _ ->
+                smartHideEnabled = enableSwitch.isChecked
+                smartHideExcludeMode = excludeSwitch.isChecked
+                saveSmartHideSettings()
+                applySmartHide()
+                updateSmartHideSummary()
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .create()
+        dialog.setOnShowListener { AppDialogStyler.styleAlertDialog(dialog, context) }
+        dialog.show()
     }
 
     fun addElement(contentValues: ContentValues): Element {
@@ -1279,6 +1466,8 @@ class ElementController(private val controllerManager: ControllerManager, layout
 
             element.invalidate()
         }
+        // 编辑/选择模式下所有按键必须可见，回到 Normal 时再按智能隐藏状态刷新
+        applySmartHide()
     }
 
     fun getMode(): Mode {
