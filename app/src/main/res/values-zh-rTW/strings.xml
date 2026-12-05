@@ -1397,4 +1397,8 @@
     <string name="crown_visibility_toggle_select_target_a">方案一按鍵</string>
     <string name="crown_visibility_toggle_select_target_b">方案二按鍵</string>
     <string name="crown_visibility_toggle_summary_dual">方案一顯示 %1$d 個 / 方案二隱藏 %2$d 個，按下切換</string>
+    <string name="game_menu_auto_desktop_mouse">解鎖滑鼠時自動切換外接滑鼠模式</string>
+    <string name="game_menu_auto_desktop_mouse_summary">被控端游標可見（背包、選單）時切換到桌面指標模式，遊戲鎖定滑鼠後自動切回擷取模式。</string>
+    <string name="toast_auto_desktop_mouse_enabled">已開啟解鎖自動切換滑鼠模式</string>
+    <string name="toast_auto_desktop_mouse_disabled">已關閉解鎖自動切換滑鼠模式</string>
 </resources>

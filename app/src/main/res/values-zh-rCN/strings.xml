@@ -2674,4 +2674,8 @@
     <string name="crown_visibility_toggle_select_target_a">方案一按键</string>
     <string name="crown_visibility_toggle_select_target_b">方案二按键</string>
     <string name="crown_visibility_toggle_summary_dual">方案一显示 %1$d 个 / 方案二隐藏 %2$d 个，按下切换</string>
+    <string name="game_menu_auto_desktop_mouse">解锁鼠标时自动切换外接鼠标模式</string>
+    <string name="game_menu_auto_desktop_mouse_summary">被控端光标可见（背包、菜单）时切到桌面指针模式，游戏锁定鼠标后自动切回捕获模式。</string>
+    <string name="toast_auto_desktop_mouse_enabled">已开启解锁自动切换鼠标模式</string>
+    <string name="toast_auto_desktop_mouse_disabled">已关闭解锁自动切换鼠标模式</string>
 </resources>

@@ -3235,10 +3235,11 @@ class Game : ThemedComponentActivity(), SurfaceHolder.Callback,
             hotspotY,
             bgraPixels
         )
+        val hostCursorVisible = (flags and MoonBridge.LI_CURSOR_UPDATE_FLAG_VISIBLE) != 0
         // 被控端光标可见 = 鼠标解锁（打开背包、呼出界面），用于皇冠智能隐藏
-        notifyCrownHostCursorVisibility(
-            (flags and MoonBridge.LI_CURSOR_UPDATE_FLAG_VISIBLE) != 0
-        )
+        notifyCrownHostCursorVisibility(hostCursorVisible)
+        // 可选：解锁时自动切到桌面指针模式，方便拖动界面
+        handleAutoDesktopMouseMode(hostCursorVisible)
     }
 
     private var lastCrownHostCursorVisible: Boolean? = null
@@ -3251,6 +3252,62 @@ class Game : ThemedComponentActivity(), SurfaceHolder.Callback,
         runOnUiThread {
             controllerManager?.elementController?.onHostCursorVisibilityChanged(visible)
         }
+    }
+
+    private val autoDesktopMouseHandler = Handler(Looper.getMainLooper())
+    private var autoDesktopMousePending: Boolean? = null
+
+    fun isAutoDesktopMouseOnUnlockEnabled(): Boolean =
+        defaultPreferences().getBoolean(AUTO_DESKTOP_MOUSE_PREF_STRING, false)
+
+    fun setAutoDesktopMouseOnUnlockEnabled(enabled: Boolean) {
+        defaultPreferences().edit()
+            .putBoolean(AUTO_DESKTOP_MOUSE_PREF_STRING, enabled)
+            .apply()
+        if (!enabled) {
+            autoDesktopMouseHandler.removeCallbacksAndMessages(null)
+            autoDesktopMousePending = null
+        }
+    }
+
+    /**
+     * 解锁鼠标（被控端光标可见）时自动切到桌面指针模式，锁定后切回捕获模式。
+     *
+     * 依赖本地光标模式回报的光标可见性，因此在「外接鼠标（捕获指针）」这类
+     * 由主机合成光标的模式下不会生效。
+     */
+    private fun handleAutoDesktopMouseMode(hostCursorVisible: Boolean) {
+        if (!prefConfig.supportsDesktopMouseMode) {
+            return
+        }
+        if (!isAutoDesktopMouseOnUnlockEnabled()) {
+            autoDesktopMouseHandler.removeCallbacksAndMessages(null)
+            autoDesktopMousePending = null
+            return
+        }
+
+        // 可见 = 解锁 = 桌面绝对定位；不可见 = 锁定 = 捕获相对位移
+        val desktopMode = hostCursorVisible
+        if (prefConfig.absoluteMouseMode == desktopMode) {
+            autoDesktopMouseHandler.removeCallbacksAndMessages(null)
+            autoDesktopMousePending = null
+            return
+        }
+        if (autoDesktopMousePending == desktopMode) {
+            return
+        }
+        autoDesktopMousePending = desktopMode
+
+        // 光标可见性会短暂抖动（隐藏光标、切地图），延迟合并后再切换
+        autoDesktopMouseHandler.removeCallbacksAndMessages(null)
+        autoDesktopMouseHandler.postDelayed({
+            if (destroying || isFinishing) return@postDelayed
+            if (!isAutoDesktopMouseOnUnlockEnabled()) return@postDelayed
+            if (!prefConfig.supportsDesktopMouseMode) return@postDelayed
+            if (prefConfig.absoluteMouseMode == desktopMode) return@postDelayed
+            setExternalMouseDesktopMode(desktopMode)
+            LimeLog.info("Auto desktop mouse: desktopMode=$desktopMode")
+        }, AUTO_DESKTOP_MOUSE_DEBOUNCE_MS)
     }
 
     private fun updateStreamViewSize(width: Int, height: Int, forceFixedSize: Boolean) {
@@ -4512,6 +4569,8 @@ class Game : ThemedComponentActivity(), SurfaceHolder.Callback,
         private const val STATE_DISPLAY_SETTINGS_COMMITTED = "display_settings_committed"
         private const val STATE_CROWN_SESSION_CONFIG = "crown_session_config"
         private const val HOST_APP_EXIT_TIMEOUT_MS = 10_000L
+        private const val AUTO_DESKTOP_MOUSE_PREF_STRING = "pref_auto_desktop_mouse_on_unlock"
+        private const val AUTO_DESKTOP_MOUSE_DEBOUNCE_MS = 180L
         val REFERENCE_HORIZ_RES = 1280
         val REFERENCE_VERT_RES = 720
 

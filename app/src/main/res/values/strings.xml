@@ -2754,4 +2754,8 @@ Tap again to replace it.</string>
     <string name="crown_visibility_toggle_select_target_a">Scheme A buttons</string>
     <string name="crown_visibility_toggle_select_target_b">Scheme B buttons</string>
     <string name="crown_visibility_toggle_summary_dual">Scheme A: %1$d buttons shown / Scheme B: %2$d buttons hidden, press to switch</string>
+    <string name="game_menu_auto_desktop_mouse">Auto desktop mouse when cursor is free</string>
+    <string name="game_menu_auto_desktop_mouse_summary">Switches to the desktop pointer while the host cursor is visible (menus, inventory) and back to captured mode when the game locks it.</string>
+    <string name="toast_auto_desktop_mouse_enabled">Auto desktop mouse enabled</string>
+    <string name="toast_auto_desktop_mouse_disabled">Auto desktop mouse disabled</string>
 </resources>

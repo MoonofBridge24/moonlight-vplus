@@ -847,6 +847,36 @@ class GameMenu(
             )
         )
 
+        //鼠标解锁时自动切到桌面指针模式
+        if (game.prefConfig.supportsDesktopMouseMode) {
+            val autoDesktopMouseToggle = Runnable {
+                val enabled = !game.isAutoDesktopMouseOnUnlockEnabled()
+                game.setAutoDesktopMouseOnUnlockEnabled(enabled)
+                Toast.makeText(
+                    game,
+                    if (enabled) getString(R.string.toast_auto_desktop_mouse_enabled)
+                    else getString(R.string.toast_auto_desktop_mouse_disabled),
+                    Toast.LENGTH_SHORT
+                ).show()
+            }
+            touchModeOptionsList.add(
+                MenuOption(
+                    label = getString(R.string.game_menu_auto_desktop_mouse),
+                    isWithGameFocus = false,
+                    runnable = autoDesktopMouseToggle,
+                    iconKey = null,
+                    isShowIcon = false,
+                    isKeepDialog = true,
+                    subtitle = getString(R.string.game_menu_auto_desktop_mouse_summary),
+                    inlineControl = InlineControl.Toggle(
+                        checked = game.isAutoDesktopMouseOnUnlockEnabled(),
+                        toggleAction = autoDesktopMouseToggle
+                    ),
+                    presentation = GameMenuOptionPresentation.COMPATIBLE_ACTION
+                )
+            )
+        }
+
         //触控板仅移动
         if (isTouchscreenTrackpad) {
             touchModeOptionsList.add(

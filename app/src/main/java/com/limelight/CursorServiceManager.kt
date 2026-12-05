@@ -178,6 +178,7 @@ class CursorServiceManager(
                     currentShapeId = shapeId
                     hostCursorVisible = visible
                     cursorStateKnown = true
+                    updateRelativeCursorLockState()
                     applyCurrentCursorOnUiThread()
                 }
             }
@@ -365,6 +366,21 @@ class CursorServiceManager(
                 context.setEnableLocalCursorRendering(enabled)
             }
         }
+        updateRelativeCursorLockState()
+    }
+
+    /**
+     * 通知触摸板上下文：被控端光标是否已被游戏捕获。
+     *
+     * 捕获状态下触摸板必须发送相对位移，绝对坐标无法转动视角。
+     */
+    private fun updateRelativeCursorLockState() {
+        val locked = localModeActive && cursorStateKnown && !hostCursorVisible
+        for (context in relativeTouchContextMap) {
+            if (context is RelativeTouchContext) {
+                context.setHostCursorLocked(locked)
+            }
+        }
     }
 
     private fun decodeShape(
@@ -518,6 +534,7 @@ class CursorServiceManager(
         currentShapeId = null
         cursorCache.evictAll()
         renderedCursorCache.evictAll()
+        updateRelativeCursorLockState()
     }
 
     companion object {

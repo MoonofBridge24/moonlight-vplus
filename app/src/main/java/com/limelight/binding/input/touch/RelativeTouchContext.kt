@@ -115,6 +115,9 @@ class RelativeTouchContext(
     private var localCursorRenderer: LocalCursorRenderer? = null
     // 是否启用本地光标渲染
     private var enableLocalCursorRendering = true
+    // 被控端鼠标是否已被游戏捕获（光标不可见，例如 FPS 控制视角）
+    @Volatile
+    private var hostCursorLocked = false
 
     private val dragTimerRunnable = Runnable {
         // Check if someone already set move
@@ -175,6 +178,16 @@ class RelativeTouchContext(
         localCursorRenderer?.let {
             if (enable) it.show() else it.hide()
         }
+    }
+
+    /**
+     * 由 CursorServiceManager 通知：被控端光标是否已被游戏捕获。
+     *
+     * 捕获状态下主机忽略绝对坐标，只有相对位移能驱动视角，
+     * 因此触摸板移动必须退回相对发送，否则视角无法转动。
+     */
+    fun setHostCursorLocked(locked: Boolean) {
+        hostCursorLocked = locked
     }
 
     override fun getActionIndex(): Int = actionIndex
@@ -587,6 +600,15 @@ class RelativeTouchContext(
     /** Sends a drag movement using the same cursor mode as ordinary touch movement. */
     private fun sendDragMove(deltaX: Int, deltaY: Int) {
         val renderer = localCursorRenderer
+        if (hostCursorLocked) {
+            // 游戏已捕获鼠标：绝对坐标无效，改用相对位移驱动视角。
+            // 本地光标位置仍继续累计，解锁后切回绝对定位时不会跳动。
+            if (renderer != null && this.enableLocalCursorRendering) {
+                renderer.updateCursorPosition(deltaX.toFloat(), deltaY.toFloat())
+            }
+            conn.sendMouseMove(deltaX.toShort(), deltaY.toShort())
+            return
+        }
         if (renderer != null && this.enableLocalCursorRendering) {
             renderer.updateCursorPosition(deltaX.toFloat(), deltaY.toFloat())
             val absPos = renderer.getCursorAbsolutePosition()
