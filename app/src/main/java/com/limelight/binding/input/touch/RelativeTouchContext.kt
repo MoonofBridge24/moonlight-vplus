@@ -6,6 +6,7 @@ import android.os.SystemClock
 import android.view.View
 
 import com.limelight.Game
+import com.limelight.binding.input.HostCursorState
 import com.limelight.nvstream.NvConnection
 import com.limelight.nvstream.input.MouseButtonPacket
 import com.limelight.preferences.PreferenceConfiguration
@@ -600,7 +601,7 @@ class RelativeTouchContext(
     /** Sends a drag movement using the same cursor mode as ordinary touch movement. */
     private fun sendDragMove(deltaX: Int, deltaY: Int) {
         val renderer = localCursorRenderer
-        if (hostCursorLocked) {
+        if (hostCursorLocked || HostCursorState.isLocked) {
             // 游戏已捕获鼠标：绝对坐标无效，改用相对位移驱动视角。
             // 本地光标位置仍继续累计，解锁后切回绝对定位时不会跳动。
             if (renderer != null && this.enableLocalCursorRendering) {

@@ -166,6 +166,13 @@ class CursorServiceManager(
                         return@runOnUi
                     }
 
+                    // 先记录可见性：光标形状解码失败时，输入层仍需知道鼠标是否被游戏捕获
+                    cancelCursorUpdateTimeout()
+                    currentShapeId = shapeId
+                    hostCursorVisible = visible
+                    cursorStateKnown = true
+                    updateRelativeCursorLockState()
+
                     if (decodedShape != null) {
                         cursorCache.put(shapeId, decodedShape)
                         renderedCursorCache.evictAll()
@@ -173,12 +180,6 @@ class CursorServiceManager(
                         LimeLog.warning("Cursor: rejected malformed shape id=$shapeId ${width}x$height")
                         return@runOnUi
                     }
-
-                    cancelCursorUpdateTimeout()
-                    currentShapeId = shapeId
-                    hostCursorVisible = visible
-                    cursorStateKnown = true
-                    updateRelativeCursorLockState()
                     applyCurrentCursorOnUiThread()
                 }
             }

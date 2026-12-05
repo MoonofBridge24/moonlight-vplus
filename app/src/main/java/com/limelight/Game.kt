@@ -17,6 +17,7 @@ import com.limelight.binding.audio.MicrophoneManager
 import com.limelight.binding.input.ControllerHandler
 import com.limelight.binding.input.GameInputDevice
 import com.limelight.binding.input.KeyboardTranslator
+import com.limelight.binding.input.HostCursorState
 import com.limelight.binding.input.GyroAssistantMode
 import com.limelight.binding.input.StartWheelAction
 import com.limelight.binding.input.StartWheelSnapshot
@@ -2857,6 +2858,7 @@ class Game : ThemedComponentActivity(), SurfaceHolder.Callback,
             keyboardInputHandler.releaseForwardedKeys()
         }
         setMetaKeyCaptureState(false)
+        HostCursorState.reset()
         val connection = conn
         connection?.requestStop()
 
@@ -3236,6 +3238,8 @@ class Game : ThemedComponentActivity(), SurfaceHolder.Callback,
             bgraPixels
         )
         val hostCursorVisible = (flags and MoonBridge.LI_CURSOR_UPDATE_FLAG_VISIBLE) != 0
+        // 供输入层判断宿主光标是否被游戏捕获（绝对坐标失效时改发相对位移）
+        HostCursorState.visible = hostCursorVisible
         // 被控端光标可见 = 鼠标解锁（打开背包、呼出界面），用于皇冠智能隐藏
         notifyCrownHostCursorVisibility(hostCursorVisible)
         // 可选：解锁时自动切到桌面指针模式，方便拖动界面
