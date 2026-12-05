@@ -1382,4 +1382,9 @@
     <string name="crown_smart_hide_summary_disabled">未啟用</string>
     <string name="crown_smart_hide_summary_include">包含清單：滑鼠解鎖時隱藏 %1$d 個按鍵</string>
     <string name="crown_smart_hide_summary_exclude">排除清單：滑鼠解鎖時隱藏 %1$d 個按鍵</string>
+    <string name="crown_visibility_toggle_size">大小</string>
+    <string name="crown_smart_hide_hint">第一組在滑鼠鎖定時（控制視角）顯示、解鎖時隱藏；第二組相反。不在任何一組裡的按鍵不受影響。</string>
+    <string name="crown_smart_hide_select_locked">鎖定時顯示（%1$d）</string>
+    <string name="crown_smart_hide_select_unlocked">解鎖時顯示（%1$d）</string>
+    <string name="crown_smart_hide_summary_switch">鎖定顯示 %1$d 個 · 解鎖顯示 %2$d 個</string>
 </resources>

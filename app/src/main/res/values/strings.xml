@@ -2739,4 +2739,9 @@ Tap again to replace it.</string>
     <string name="crown_smart_hide_summary_disabled">Off</string>
     <string name="crown_smart_hide_summary_include">Include list: %1$d button(s) hidden while the cursor is unlocked</string>
     <string name="crown_smart_hide_summary_exclude">Exclude list: %1$d button(s) hidden while the cursor is unlocked</string>
+    <string name="crown_visibility_toggle_size">Size</string>
+    <string name="crown_smart_hide_hint">The first list shows while the mouse is locked (camera control) and hides once it is unlocked; the second list does the opposite. Buttons in neither list stay as they are.</string>
+    <string name="crown_smart_hide_select_locked">Shown while locked (%1$d)</string>
+    <string name="crown_smart_hide_select_unlocked">Shown while unlocked (%1$d)</string>
+    <string name="crown_smart_hide_summary_switch">Locked: %1$d shown · Unlocked: %2$d shown</string>
 </resources>

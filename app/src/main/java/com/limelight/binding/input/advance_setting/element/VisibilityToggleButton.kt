@@ -7,6 +7,7 @@ import android.graphics.Canvas
 import android.graphics.DashPathEffect
 import android.graphics.Paint
 import android.graphics.RectF
+import android.graphics.drawable.Drawable
 import android.util.DisplayMetrics
 import android.view.LayoutInflater
 import android.view.MotionEvent
@@ -15,6 +16,7 @@ import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.SeekBar
 import android.widget.TextView
+import androidx.appcompat.content.res.AppCompatResources
 import com.google.gson.Gson
 import com.google.gson.JsonObject
 import com.google.gson.JsonParser
@@ -25,6 +27,7 @@ import com.limelight.binding.input.advance_setting.superpage.NumberSeekbar
 import com.limelight.binding.input.advance_setting.superpage.SuperPageLayout
 import com.limelight.utils.AppSwitchStyle
 import com.limelight.utils.AppSwitchView
+import kotlin.math.min
 
 /**
  * 显隐控制按键。
@@ -35,6 +38,9 @@ import com.limelight.utils.AppSwitchView
  *
  * 目标按键 ID 保存在 element_value 中（"-1,id,id" 格式，与 GroupButton 一致，
  * 这样导入 / 导出配置时可以直接复用 ElementReferenceRemapper 的重映射逻辑）。
+ *
+ * 默认外观为圆形按钮：不填文字时按状态显示睁眼 / 闭眼图标（Phosphor 成套图标），
+ * 「大小」滑条按比例同时缩放宽、高与圆角。
  */
 class VisibilityToggleButton(attributesMap: Map<String, Any>,
                              controller: ElementController,
@@ -51,15 +57,17 @@ class VisibilityToggleButton(attributesMap: Map<String, Any>,
         fun getInitialInfo(): ContentValues {
             val contentValues = ContentValues()
             contentValues.put(COLUMN_INT_ELEMENT_TYPE, ELEMENT_TYPE_VISIBILITY_TOGGLE_BUTTON)
-            contentValues.put(COLUMN_STRING_ELEMENT_TEXT, "ON")
-            contentValues.put(COLUMN_STRING_ELEMENT_MIDDLE_VALUE, "OFF")
+            // 文字留空 → 默认画睁眼 / 闭眼图标；填了文字才画文字
+            contentValues.put(COLUMN_STRING_ELEMENT_TEXT, "")
+            contentValues.put(COLUMN_STRING_ELEMENT_MIDDLE_VALUE, "")
             contentValues.put(COLUMN_STRING_ELEMENT_VALUE, ID_SENTINEL)
             contentValues.put(COLUMN_INT_ELEMENT_WIDTH, 100)
             contentValues.put(COLUMN_INT_ELEMENT_HEIGHT, 100)
             contentValues.put(COLUMN_INT_ELEMENT_LAYER, 50)
             contentValues.put(COLUMN_INT_ELEMENT_CENTRAL_X, 100)
             contentValues.put(COLUMN_INT_ELEMENT_CENTRAL_Y, 100)
-            contentValues.put(COLUMN_INT_ELEMENT_RADIUS, 10)
+            // 100 x 100 配半径 50 → 正圆
+            contentValues.put(COLUMN_INT_ELEMENT_RADIUS, 50)
             contentValues.put(COLUMN_INT_ELEMENT_THICK, 5)
             contentValues.put(COLUMN_INT_ELEMENT_NORMAL_COLOR, 0xF0888888.toInt())
             contentValues.put(COLUMN_INT_ELEMENT_PRESSED_COLOR, 0xF00000FF.toInt())
@@ -112,6 +120,10 @@ class VisibilityToggleButton(attributesMap: Map<String, Any>,
     private val paintText = Paint()
     private val paintEdit = Paint()
     private val rect = RectF()
+
+    /** 睁眼 / 闭眼图标（Phosphor 成套图标），懒加载 */
+    private var shownIcon: Drawable? = null
+    private var hiddenIcon: Drawable? = null
 
     init {
         val displayMetrics = DisplayMetrics()
@@ -294,7 +306,11 @@ class VisibilityToggleButton(attributesMap: Map<String, Any>,
         rect.bottom = elementHeight - rect.top
         canvas.drawRoundRect(rect, radius.toFloat(), radius.toFloat(), paintBackground)
         canvas.drawRoundRect(rect, radius.toFloat(), radius.toFloat(), paintBorder)
-        canvas.drawText(currentText, centerX, baselineY, paintText)
+        if (hasCustomText()) {
+            canvas.drawText(currentText, centerX, baselineY, paintText)
+        } else {
+            drawStateIcon(canvas, elementWidth, elementHeight)
+        }
 
         val mode = elementController.getMode()
         if (mode === ElementController.Mode.Edit || mode === ElementController.Mode.Select) {
@@ -305,6 +321,38 @@ class VisibilityToggleButton(attributesMap: Map<String, Any>,
             paintEdit.setColor(editColor)
             canvas.drawRect(rect, paintEdit)
         }
+    }
+
+    /** 是否配置了自定义文字；两个状态都留空时改用睁眼 / 闭眼图标 */
+    private fun hasCustomText(): Boolean {
+        return !text.isNullOrEmpty() || hiddenText.isNotEmpty()
+    }
+
+    private fun drawStateIcon(canvas: Canvas, elementWidth: Int, elementHeight: Int) {
+        val icon = if (targetsHidden) loadHiddenIcon() else loadShownIcon()
+        val inset = min(elementWidth, elementHeight) * 0.22f
+        icon.setBounds(inset.toInt(), inset.toInt(),
+                (elementWidth - inset).toInt(), (elementHeight - inset).toInt())
+        icon.setTint(if (targetsHidden) pressedTextColor else normalTextColor)
+        icon.draw(canvas)
+    }
+
+    private fun loadShownIcon(): Drawable {
+        var icon = shownIcon
+        if (icon == null) {
+            icon = AppCompatResources.getDrawable(context, R.drawable.phc_eye)!!
+            shownIcon = icon
+        }
+        return icon
+    }
+
+    private fun loadHiddenIcon(): Drawable {
+        var icon = hiddenIcon
+        if (icon == null) {
+            icon = AppCompatResources.getDrawable(context, R.drawable.phc_eye_slash)!!
+            hiddenIcon = icon
+        }
+        return icon
     }
 
     override fun onElementTouchEvent(event: MotionEvent): Boolean {
@@ -416,6 +464,7 @@ class VisibilityToggleButton(attributesMap: Map<String, Any>,
 
         val widthNumberSeekbar = page.findViewById<NumberSeekbar>(R.id.page_visibility_toggle_button_width)
         val heightNumberSeekbar = page.findViewById<NumberSeekbar>(R.id.page_visibility_toggle_button_height)
+        val sizeNumberSeekbar = page.findViewById<NumberSeekbar>(R.id.page_visibility_toggle_button_size)
         val radiusNumberSeekbar = page.findViewById<NumberSeekbar>(R.id.page_visibility_toggle_button_radius)
         val thickNumberSeekbar = page.findViewById<NumberSeekbar>(R.id.page_visibility_toggle_button_thick)
         val layerNumberSeekbar = page.findViewById<NumberSeekbar>(R.id.page_visibility_toggle_button_layer)
@@ -506,6 +555,28 @@ class VisibilityToggleButton(attributesMap: Map<String, Any>,
 
             override fun onStopTrackingTouch(seekBar: SeekBar) {
                 radiusNumberSeekbar.setProgressMax(Math.min(getElementWidth(), getElementHeight()) / 2)
+                sizeNumberSeekbar.setValueWithNoCallBack(min(getElementWidth(), getElementHeight()))
+                save()
+            }
+        })
+
+        // 「大小」滑条：等比缩放宽、高与圆角（默认圆形按钮）
+        sizeNumberSeekbar.setProgressMin(widthMin)
+        sizeNumberSeekbar.setProgressMax(min(widthMax, heightMax))
+        sizeNumberSeekbar.setValueWithNoCallBack(min(getElementWidth(), getElementHeight()))
+        sizeNumberSeekbar.setOnNumberSeekbarChangeListener(object : NumberSeekbar.OnNumberSeekbarChangeListener {
+            override fun onProgressChanged(seekBar: SeekBar, progress: Int, fromUser: Boolean) {
+                setElementSize(progress)
+                widthNumberSeekbar.setValueWithNoCallBack(getElementWidth())
+                heightNumberSeekbar.setValueWithNoCallBack(getElementHeight())
+                radiusNumberSeekbar.setProgressMax(Math.min(getElementWidth(), getElementHeight()) / 2)
+                radiusNumberSeekbar.setValueWithNoCallBack(radius)
+            }
+
+            override fun onStartTrackingTouch(seekBar: SeekBar) {
+            }
+
+            override fun onStopTrackingTouch(seekBar: SeekBar) {
                 save()
             }
         })
@@ -523,6 +594,7 @@ class VisibilityToggleButton(attributesMap: Map<String, Any>,
 
             override fun onStopTrackingTouch(seekBar: SeekBar) {
                 radiusNumberSeekbar.setProgressMax(Math.min(getElementWidth(), getElementHeight()) / 2)
+                sizeNumberSeekbar.setValueWithNoCallBack(min(getElementWidth(), getElementHeight()))
                 save()
             }
         })
@@ -643,6 +715,14 @@ class VisibilityToggleButton(attributesMap: Map<String, Any>,
 
     private fun setElementRadius(radius: Int) {
         this.radius = radius
+        invalidate()
+    }
+
+    /** 等比设置大小：宽、高一起变，圆角取宽高较小值的一半（默认就是正圆） */
+    private fun setElementSize(size: Int) {
+        setElementWidth(size)
+        setElementHeight(size)
+        setElementRadius(min(getElementWidth(), getElementHeight()) / 2)
         invalidate()
     }
 

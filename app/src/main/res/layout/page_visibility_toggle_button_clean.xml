@@ -198,6 +198,16 @@
                     app:progress="100" />
 
                 <com.limelight.binding.input.advance_setting.superpage.NumberSeekbar
+                    android:id="@+id/page_visibility_toggle_button_size"
+                    android:layout_width="match_parent"
+                    android:layout_height="40dp"
+                    android:layout_marginBottom="6dp"
+                    app:text="@string/crown_visibility_toggle_size"
+                    app:max="100"
+                    app:min="50"
+                    app:progress="100" />
+
+                <com.limelight.binding.input.advance_setting.superpage.NumberSeekbar
                     android:id="@+id/page_visibility_toggle_button_width"
                     android:layout_width="match_parent"
                     android:layout_height="40dp"

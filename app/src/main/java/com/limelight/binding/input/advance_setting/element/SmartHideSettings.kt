@@ -8,15 +8,21 @@ import com.google.gson.JsonObject
 import com.google.gson.JsonParser
 
 /**
- * 智能隐藏的配置：是否启用、包含/排除模式、受控按键 ID 列表。
+ * 智能隐藏的配置：是否启用，以及「锁定视角时显示」与「解锁时显示」两组按键 ID。
+ *
+ * 两组列表是互斥切换的方案：鼠标锁定时显示第一组、隐藏第二组；鼠标解锁时反过来。
+ * 不在任何一组里的按键不受影响，所以可以同时做到「显示一部分、隐藏一部分」。
+ *
  * 这些是「配置项」而不是按键的运行状态，所以放在 SharedPreferences 里按配置文件 ID 保存。
  */
 class SmartHideSettings(context: Context) {
 
     data class State(
         val enabled: Boolean = false,
-        val excludeMode: Boolean = false,
-        val targetIds: List<Long> = emptyList()
+        /** 鼠标锁定视角（游戏中控制视角）时显示的按键 */
+        val lockedIds: List<Long> = emptyList(),
+        /** 鼠标解锁（游戏中打开背包等）时显示的按键 */
+        val unlockedIds: List<Long> = emptyList()
     )
 
     private val preferences =
@@ -26,20 +32,13 @@ class SmartHideSettings(context: Context) {
         val raw = preferences.getString(key(configId), null) ?: return State()
         return try {
             val json = JsonParser.parseString(raw).asJsonObject
-            val idArray = json.getAsJsonArray(KEY_TARGET_IDS)
-            val ids = ArrayList<Long>(idArray?.size() ?: 0)
-            if (idArray != null) {
-                for (item in idArray) {
-                    val id = item.takeIf { it.isJsonPrimitive }?.asLong ?: continue
-                    if (id != ID_SENTINEL) {
-                        ids.add(id)
-                    }
-                }
-            }
+            // 旧版本只保存了一组 targetIds，按「锁定视角时显示」迁移
+            val lockedIds = readIds(json, KEY_LOCKED_IDS)
+                    .ifEmpty { readIds(json, KEY_LEGACY_TARGET_IDS) }
             State(
                     enabled = json.get(KEY_ENABLED)?.takeIf { it.isJsonPrimitive }?.asBoolean ?: false,
-                    excludeMode = json.get(KEY_EXCLUDE_MODE)?.takeIf { it.isJsonPrimitive }?.asBoolean ?: false,
-                    targetIds = ids
+                    lockedIds = lockedIds,
+                    unlockedIds = readIds(json, KEY_UNLOCKED_IDS)
             )
         } catch (e: Exception) {
             State()
@@ -47,15 +46,31 @@ class SmartHideSettings(context: Context) {
     }
 
     fun save(configId: Long, state: State) {
-        val idArray = JsonArray()
-        for (id in state.targetIds) {
-            idArray.add(id)
-        }
         val json = JsonObject()
         json.addProperty(KEY_ENABLED, state.enabled)
-        json.addProperty(KEY_EXCLUDE_MODE, state.excludeMode)
-        json.add(KEY_TARGET_IDS, idArray)
+        json.add(KEY_LOCKED_IDS, toArray(state.lockedIds))
+        json.add(KEY_UNLOCKED_IDS, toArray(state.unlockedIds))
         preferences.edit().putString(key(configId), json.toString()).apply()
+    }
+
+    private fun readIds(json: JsonObject, key: String): List<Long> {
+        val array = json.getAsJsonArray(key) ?: return emptyList()
+        val ids = ArrayList<Long>(array.size())
+        for (item in array) {
+            val id = item.takeIf { it.isJsonPrimitive }?.asLong ?: continue
+            if (id != ID_SENTINEL) {
+                ids.add(id)
+            }
+        }
+        return ids
+    }
+
+    private fun toArray(ids: List<Long>): JsonArray {
+        val array = JsonArray()
+        for (id in ids) {
+            array.add(id)
+        }
+        return array
     }
 
     private fun key(configId: Long): String = "$KEY_PREFIX$configId"
@@ -64,8 +79,9 @@ class SmartHideSettings(context: Context) {
         const val PREF_NAME = "crown_smart_hide"
         const val KEY_PREFIX = "config_"
         const val KEY_ENABLED = "enabled"
-        const val KEY_EXCLUDE_MODE = "excludeMode"
-        const val KEY_TARGET_IDS = "targetIds"
+        const val KEY_LOCKED_IDS = "lockedIds"
+        const val KEY_UNLOCKED_IDS = "unlockedIds"
+        const val KEY_LEGACY_TARGET_IDS = "targetIds"
         const val ID_SENTINEL = -1L
     }
 }
