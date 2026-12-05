@@ -2664,4 +2664,9 @@
     <string name="crown_smart_hide_select_locked">锁定时显示（%1$d）</string>
     <string name="crown_smart_hide_select_unlocked">解锁时显示（%1$d）</string>
     <string name="crown_smart_hide_summary_switch">锁定显示 %1$d 个 · 解锁显示 %2$d 个</string>
+
+    <string name="crown_smart_hide_mouse_locked">鼠标：已锁定（控制视角）</string>
+    <string name="crown_smart_hide_mouse_unlocked">鼠标：已解锁</string>
+    <string name="crown_smart_hide_mouse_no_signal">未收到主机光标状态：请在客户端设置里开启「低延迟本地光标」，或改用系统指针/触控板模式</string>
+    <string name="crown_smart_hide_preview">立即切换两套方案（预览）</string>
 </resources>

@@ -565,8 +565,14 @@ class ElementController(private val controllerManager: ControllerManager, layout
         if (!smartHideEnabled) {
             return context.getString(R.string.crown_smart_hide_summary_disabled)
         }
-        return context.getString(R.string.crown_smart_hide_summary_switch,
+        val switchText = context.getString(R.string.crown_smart_hide_summary_switch,
                 smartHideLockedIds.size, smartHideUnlockedIds.size)
+        val stateText = when {
+            hostCursorVisible == false -> context.getString(R.string.crown_smart_hide_mouse_locked)
+            hostCursorVisible == true -> context.getString(R.string.crown_smart_hide_mouse_unlocked)
+            else -> context.getString(R.string.crown_smart_hide_mouse_no_signal)
+        }
+        return "$switchText ｜ $stateText"
     }
 
     private fun showSmartHideDialog() {

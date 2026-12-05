@@ -2744,4 +2744,9 @@ Tap again to replace it.</string>
     <string name="crown_smart_hide_select_locked">Shown while locked (%1$d)</string>
     <string name="crown_smart_hide_select_unlocked">Shown while unlocked (%1$d)</string>
     <string name="crown_smart_hide_summary_switch">Locked: %1$d shown · Unlocked: %2$d shown</string>
+
+    <string name="crown_smart_hide_mouse_locked">Mouse: locked (camera control)</string>
+    <string name="crown_smart_hide_mouse_unlocked">Mouse: unlocked</string>
+    <string name="crown_smart_hide_mouse_no_signal">No cursor signal from the host: enable "low latency local cursor" or switch to system pointer / trackpad mode</string>
+    <string name="crown_smart_hide_preview">Toggle schemes now (preview)</string>
 </resources>

@@ -1387,4 +1387,9 @@
     <string name="crown_smart_hide_select_locked">鎖定時顯示（%1$d）</string>
     <string name="crown_smart_hide_select_unlocked">解鎖時顯示（%1$d）</string>
     <string name="crown_smart_hide_summary_switch">鎖定顯示 %1$d 個 · 解鎖顯示 %2$d 個</string>
+
+    <string name="crown_smart_hide_mouse_locked">滑鼠：已鎖定（控制視角）</string>
+    <string name="crown_smart_hide_mouse_unlocked">滑鼠：已解鎖</string>
+    <string name="crown_smart_hide_mouse_no_signal">未收到主機游標狀態：請在用戶端設定裡開啟「低延遲本機游標」，或改用系統指標/觸控板模式</string>
+    <string name="crown_smart_hide_preview">立即切換兩套方案（預覽）</string>
 </resources>
