@@ -3,6 +3,8 @@ package com.limelight.binding.input.advance_setting.element
 
 import android.app.AlertDialog
 import android.content.Context
+import android.util.TypedValue
+import android.view.Gravity
 import android.view.ViewGroup
 import android.widget.Button
 import android.widget.LinearLayout
@@ -19,8 +21,13 @@ import com.limelight.utils.AppSwitchView
 /**
  * 「选择按键」的多选列表对话框，显隐控制按键与智能隐藏共用同一套交互：
  * 顶部一键全选 / 取消全选，下面逐项勾选，确认后回调选中的按键 ID。
+ *
+ * 每一行都是「文字 + 开关」的独立行，整行可点，避免开关本体太小点不中。
  */
 object CrownTargetPicker {
+
+    private const val ROW_HEIGHT_DP = 52
+    private const val LIST_MAX_HEIGHT_DP = 328
 
     fun show(
         context: Context,
@@ -32,57 +39,96 @@ object CrownTargetPicker {
         val density = context.resources.displayMetrics.density
         fun dp(value: Int): Int = (value * density + 0.5f).toInt()
 
-        val checkViews = ArrayList<AppSwitchView>()
-        val container = LinearLayout(context)
-        container.orientation = LinearLayout.VERTICAL
-        container.setPadding(dp(12), dp(4), dp(12), dp(4))
+        val switchViews = ArrayList<AppSwitchView>()
+        val listContainer = LinearLayout(context)
+        listContainer.orientation = LinearLayout.VERTICAL
+        listContainer.setPadding(0, dp(4), 0, dp(4))
+
+        val selectAllButton = Button(context)
+        selectAllButton.isAllCaps = false
+        selectAllButton.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
+        selectAllButton.minimumHeight = dp(44)
+        selectAllButton.setPadding(dp(8), 0, dp(8), 0)
 
         if (candidates.isEmpty()) {
             val emptyView = TextView(context)
             emptyView.text = context.getString(R.string.crown_visibility_toggle_no_target)
-            emptyView.setPadding(dp(8), dp(12), dp(8), dp(12))
-            container.addView(emptyView, LinearLayout.LayoutParams(
+            emptyView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
+            emptyView.setTextColor(ContextCompat.getColor(context, R.color.app_dialog_text_secondary))
+            emptyView.setPadding(dp(14), dp(20), dp(14), dp(20))
+            listContainer.addView(emptyView, LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         }
 
         for (element in candidates) {
+            val elementId = element.elementId
             val switchView = AppSwitchView(context)
-            switchView.text = describe(element)
-            switchView.textSize = 13f
-            switchView.setTextColor(ContextCompat.getColor(context, R.color.crown_text_primary))
-            switchView.isChecked = element.elementId != null && selectedIds.contains(element.elementId)
-            switchView.setPadding(dp(8), dp(6), dp(8), dp(6))
+            switchView.text = ""
+            switchView.isChecked = elementId != null && selectedIds.contains(elementId)
+            switchView.minimumWidth = dp(56)
+            switchView.minimumHeight = dp(48)
+            switchView.background = null
+            // 开关只负责显示状态，点击统一交给整行处理，避免双重切换
+            switchView.isClickable = false
+            switchView.isFocusable = false
             AppSwitchStyle.apply(switchView)
-            checkViews.add(switchView)
-            container.addView(switchView, LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+
+            val labelView = TextView(context)
+            labelView.text = describe(element)
+            labelView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
+            labelView.setTextColor(ContextCompat.getColor(context, R.color.app_dialog_text_primary))
+            labelView.setPadding(dp(12), dp(8), dp(8), dp(8))
+
+            val row = LinearLayout(context)
+            row.orientation = LinearLayout.HORIZONTAL
+            row.gravity = Gravity.CENTER_VERTICAL
+            row.minimumHeight = dp(ROW_HEIGHT_DP)
+            row.setBackgroundResource(R.drawable.app_dialog_list_item_bg)
+            row.isClickable = true
+            row.isFocusable = true
+            row.addView(labelView, LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+            row.addView(switchView, LinearLayout.LayoutParams(dp(56), dp(48)))
+            row.setOnClickListener { switchView.isChecked = !switchView.isChecked }
+
+            val rowParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+            rowParams.bottomMargin = dp(4)
+            listContainer.addView(row, rowParams)
+            switchViews.add(switchView)
         }
 
-        val scrollView = ScrollView(context)
-        scrollView.addView(container)
-        scrollView.layoutParams = LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f)
-
-        val selectAllButton = Button(context)
+        for (view in switchViews) {
+            view.setOnCheckedChangeListener { _, _ ->
+                updateSelectAllLabel(context, selectAllButton, switchViews)
+            }
+        }
         selectAllButton.setOnClickListener {
-            val allChecked = checkViews.isNotEmpty() && checkViews.all { it.isChecked }
-            for (view in checkViews) {
+            val allChecked = switchViews.isNotEmpty() && switchViews.all { it.isChecked }
+            for (view in switchViews) {
                 view.isChecked = !allChecked
             }
-            updateSelectAllLabel(context, selectAllButton, checkViews)
+            updateSelectAllLabel(context, selectAllButton, switchViews)
         }
-        for (view in checkViews) {
-            view.setOnCheckedChangeListener { _, _ ->
-                updateSelectAllLabel(context, selectAllButton, checkViews)
-            }
-        }
-        updateSelectAllLabel(context, selectAllButton, checkViews)
+        updateSelectAllLabel(context, selectAllButton, switchViews)
+
+        val rowsHeightDp = if (switchViews.isEmpty()) ROW_HEIGHT_DP else switchViews.size * ROW_HEIGHT_DP
+        val listHeightDp = minOf(rowsHeightDp + 8, LIST_MAX_HEIGHT_DP)
+
+        val scrollView = ScrollView(context)
+        scrollView.isFillViewport = false
+        scrollView.addView(listContainer, ViewGroup.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+        scrollView.layoutParams = LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, dp(listHeightDp))
 
         val dialogLayout = LinearLayout(context)
         dialogLayout.orientation = LinearLayout.VERTICAL
-        dialogLayout.setPadding(dp(12), dp(8), dp(12), dp(0))
-        dialogLayout.addView(selectAllButton, LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+        dialogLayout.setPadding(dp(16), dp(8), dp(16), 0)
+        val buttonParams = LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+        buttonParams.bottomMargin = dp(4)
+        dialogLayout.addView(selectAllButton, buttonParams)
         dialogLayout.addView(scrollView)
 
         val dialog = AlertDialog.Builder(context, R.style.AppDialogStyle)
@@ -91,7 +137,7 @@ object CrownTargetPicker {
             .setPositiveButton(android.R.string.ok) { _, _ ->
                 val picked = LinkedHashSet<Long>()
                 for (index in candidates.indices) {
-                    if (!checkViews[index].isChecked) {
+                    if (!switchViews[index].isChecked) {
                         continue
                     }
                     val id = candidates[index].elementId ?: continue
@@ -108,9 +154,9 @@ object CrownTargetPicker {
     private fun updateSelectAllLabel(
         context: Context,
         button: Button,
-        checkViews: List<AppSwitchView>
+        switchViews: List<AppSwitchView>
     ) {
-        val allChecked = checkViews.isNotEmpty() && checkViews.all { it.isChecked }
+        val allChecked = switchViews.isNotEmpty() && switchViews.all { it.isChecked }
         button.text = context.getString(
             if (allChecked) R.string.crown_visibility_toggle_select_none
             else R.string.crown_visibility_toggle_select_all)

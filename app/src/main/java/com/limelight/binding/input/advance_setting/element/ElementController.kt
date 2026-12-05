@@ -571,27 +571,65 @@ class ElementController(private val controllerManager: ControllerManager, layout
 
     private fun showSmartHideDialog() {
         val density = context.resources.displayMetrics.density
-        val padding = (12 * density + 0.5f).toInt()
+        fun dp(value: Int): Int = (value * density + 0.5f).toInt()
 
         val dialogLayout = LinearLayout(context)
         dialogLayout.orientation = LinearLayout.VERTICAL
-        dialogLayout.setPadding(padding, padding, padding, 0)
+        dialogLayout.setPadding(dp(16), dp(12), dp(16), 0)
 
         val enableSwitch = AppSwitchView(context)
-        enableSwitch.text = context.getString(R.string.crown_smart_hide_enable)
+        enableSwitch.text = ""
         enableSwitch.isChecked = smartHideEnabled
+        enableSwitch.minimumWidth = dp(56)
+        enableSwitch.minimumHeight = dp(48)
+        enableSwitch.background = null
+        // 开关只显示状态，点击由整行处理，免得一行里出现两个点击目标
+        enableSwitch.isClickable = false
+        enableSwitch.isFocusable = false
         AppSwitchStyle.apply(enableSwitch)
-        dialogLayout.addView(enableSwitch)
+
+        val enableLabel = TextView(context)
+        enableLabel.text = context.getString(R.string.crown_smart_hide_enable)
+        enableLabel.textSize = 14f
+        enableLabel.setTextColor(ContextCompat.getColor(context, R.color.app_dialog_text_primary))
+        enableLabel.setPadding(0, dp(8), dp(8), dp(8))
+
+        val enableRow = LinearLayout(context)
+        enableRow.orientation = LinearLayout.HORIZONTAL
+        enableRow.gravity = Gravity.CENTER_VERTICAL
+        enableRow.minimumHeight = dp(52)
+        enableRow.isClickable = true
+        enableRow.isFocusable = true
+        enableRow.addView(enableLabel, LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        enableRow.addView(enableSwitch, LinearLayout.LayoutParams(dp(56), dp(48)))
+        enableRow.setOnClickListener(object : View.OnClickListener {
+            override fun onClick(v: View) {
+                enableSwitch.isChecked = !enableSwitch.isChecked
+            }
+        })
+        dialogLayout.addView(enableRow)
 
         val hintView = TextView(context)
         hintView.text = context.getString(R.string.crown_smart_hide_hint)
         hintView.textSize = 12f
-        hintView.setTextColor(ContextCompat.getColor(context, R.color.crown_text_secondary))
-        hintView.setPadding(0, padding / 2, 0, padding)
+        hintView.setTextColor(ContextCompat.getColor(context, R.color.app_dialog_text_secondary))
+        hintView.setPadding(0, dp(4), 0, dp(12))
         dialogLayout.addView(hintView)
 
         val lockedButton = Button(context)
         val unlockedButton = Button(context)
+        for (button in listOf(lockedButton, unlockedButton)) {
+            button.isAllCaps = false
+            button.textSize = 14f
+            button.minimumHeight = dp(46)
+        }
+        fun selectButtonParams(): LinearLayout.LayoutParams {
+            val params = LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+            params.bottomMargin = dp(6)
+            return params
+        }
         val refreshButtons = {
             lockedButton.text = context.getString(
                 R.string.crown_smart_hide_select_locked, smartHideLockedIds.size)
@@ -615,7 +653,7 @@ class ElementController(private val controllerManager: ControllerManager, layout
                 }
             }
         })
-        dialogLayout.addView(lockedButton)
+        dialogLayout.addView(lockedButton, selectButtonParams())
 
         unlockedButton.setOnClickListener(object : View.OnClickListener {
             override fun onClick(v: View) {
@@ -632,7 +670,7 @@ class ElementController(private val controllerManager: ControllerManager, layout
                 }
             }
         })
-        dialogLayout.addView(unlockedButton)
+        dialogLayout.addView(unlockedButton, selectButtonParams())
         refreshButtons()
 
         val dialog = AlertDialog.Builder(context, R.style.AppDialogStyle)

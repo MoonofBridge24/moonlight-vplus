@@ -211,58 +211,6 @@ jobs:
           [[ "$RELEASE" == "$EXPECTED_RELEASE" ]]
           [[ "$DEBUG" == success || ( "$REUSED" == true && "$DEBUG" == skipped ) ]]
 
-  # ===== 开发构建：把签名好的 APK 直接挂到滚动 Release，下载到的是 apk 而不是 zip =====
-  publish_dev_apk:
-    name: Publish signed dev APK
-    needs: [test, build]
-    if: >-
-      ${{ !cancelled() && github.ref_type == 'branch' &&
-          (github.event_name == 'push' || github.event_name == 'workflow_dispatch') &&
-          needs.build.result == 'success' && needs.test.result == 'success' }}
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-      actions: read
-    steps:
-      - name: Download the Debug APK from this run
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" \
-            --name app-nonroot-debug-apk --dir "$RUNNER_TEMP/debug-apk"
-          ls -l "$RUNNER_TEMP/debug-apk"
-
-      - name: Set up build-tools for apksigner
-        uses: android-actions/setup-android@v3
-        with:
-          packages: build-tools;36.0.0
-
-      - name: Rename and verify the APK signature
-        shell: bash
-        run: |
-          set -euo pipefail
-          apk=$(find "$RUNNER_TEMP/debug-apk" -maxdepth 2 -name '*.apk' -print -quit)
-          test -n "$apk"
-          target="$RUNNER_TEMP/out/Moonlight.V+-${GITHUB_SHA::8}-debug.apk"
-          mkdir -p "$(dirname "$target")"
-          cp "$apk" "$target"
-          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --print-certs "$target"
-          echo "DEV_APK=$target" >> "$GITHUB_ENV"
-
-      - name: Publish to the rolling dev release
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          tag=ci-dev
-          if ! gh release view "$tag" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
-            gh release create "$tag" --repo "$GITHUB_REPOSITORY" --prerelease \
-              --title "CI 开发构建" \
-              --notes "Android CI 自动更新的滚动构建：每次 master 推送都会替换下面的 APK，直接下载 apk 安装，不用解压。debug keystore 签名；与正式版签名不同，若已安装正式版需先卸载。"
-          fi
-          gh release upload "$tag" "$DEV_APK" --repo "$GITHUB_REPOSITORY" --clobber
-          echo "已发布 [$(basename "$DEV_APK")](https://github.com/$GITHUB_REPOSITORY/releases/download/$tag/$(basename "$DEV_APK"))" >> "$GITHUB_STEP_SUMMARY"
-
   # ===== 发版（仅 tag）：test + build 都通过后，打签名包并发布 Release =====
   release:
     name: release
