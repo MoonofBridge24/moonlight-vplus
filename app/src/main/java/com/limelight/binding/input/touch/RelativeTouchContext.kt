@@ -601,33 +601,40 @@ class RelativeTouchContext(
     /** Sends a drag movement using the same cursor mode as ordinary touch movement. */
     private fun sendDragMove(deltaX: Int, deltaY: Int) {
         val renderer = localCursorRenderer
-        if (hostCursorLocked || HostCursorState.isLocked) {
-            // 游戏已捕获鼠标：绝对坐标无效，改用相对位移驱动视角。
-            // 本地光标位置仍继续累计，解锁后切回绝对定位时不会跳动。
-            if (renderer != null && this.enableLocalCursorRendering) {
-                renderer.updateCursorPosition(deltaX.toFloat(), deltaY.toFloat())
-            }
-            conn.sendMouseMove(deltaX.toShort(), deltaY.toShort())
-            return
+        val renderingLocally = renderer != null && this.enableLocalCursorRendering
+        val locked = hostCursorLocked || HostCursorState.isLocked
+
+        if (renderingLocally) {
+            // 本地光标位置持续累计，解锁后绝对定位不会跳动
+            renderer!!.updateCursorPosition(deltaX.toFloat(), deltaY.toFloat())
         }
-        if (renderer != null && this.enableLocalCursorRendering) {
-            renderer.updateCursorPosition(deltaX.toFloat(), deltaY.toFloat())
-            val absPos = renderer.getCursorAbsolutePosition()
-            conn.sendMousePosition(
-                absPos[0].toInt().toShort(),
-                absPos[1].toInt().toShort(),
-                targetView.width.toShort(),
-                targetView.height.toShort()
-            )
-        } else if (prefConfig.absoluteMouseMode) {
-            conn.sendMouseMoveAsMousePosition(
-                deltaX.toShort(),
-                deltaY.toShort(),
-                targetView.width.toShort(),
-                targetView.height.toShort()
-            )
-        } else {
+
+        // 相对位移是视角转动的唯一可靠方式：游戏捕获鼠标时绝对坐标会被忽略，
+        // 而宿主未上报光标状态时也不能指望绝对定位，因此只要在拖拽就发相对位移。
+        if (locked || renderingLocally) {
             conn.sendMouseMove(deltaX.toShort(), deltaY.toShort())
+        }
+
+        if (!locked) {
+            when {
+                // 未捕获时再用绝对定位把宿主光标钉回本地渲染的位置
+                renderingLocally -> {
+                    val absPos = renderer!!.getCursorAbsolutePosition()
+                    conn.sendMousePosition(
+                        absPos[0].toInt().toShort(),
+                        absPos[1].toInt().toShort(),
+                        targetView.width.toShort(),
+                        targetView.height.toShort()
+                    )
+                }
+                prefConfig.absoluteMouseMode -> conn.sendMouseMoveAsMousePosition(
+                    deltaX.toShort(),
+                    deltaY.toShort(),
+                    targetView.width.toShort(),
+                    targetView.height.toShort()
+                )
+                else -> conn.sendMouseMove(deltaX.toShort(), deltaY.toShort())
+            }
         }
     }
 
