@@ -389,6 +389,10 @@ jobs:
           echo "REL_APK=$DEST" >> $GITHUB_ENV
 
       - name: Verify release APK
+        env:
+          # 本仓库用自己的发布证书；设好 RELEASE_CERT_SHA256 变量后即可通过证书校验。
+          RELEASE_CERT_SHA256: ${{ vars.RELEASE_CERT_SHA256 || secrets.RELEASE_CERT_SHA256 }}
+          RELEASE_PACKAGE_NAME: ${{ vars.RELEASE_PACKAGE_NAME || 'com.limelight.moonofbridge' }}
         run: python3 .github/release/verify-release-apk.py "$REL_APK" "$VERSION_NAME" "$VERSION_CODE"
 
       - name: Generate release notes

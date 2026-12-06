@@ -17,7 +17,17 @@ import zipfile
 # Public certificate fingerprint verified against official v12.15.17 and
 # v12.15.31 releases. Key rotation requires reviewing Android signing lineage
 # and installation compatibility before updating this pin.
-SIGNING_CERT_SHA256 = 'fd582390f042145bea22433299b657ce79be69f23c17171232f55d6cfc12d7ad'
+#
+# Forks that sign with their own keystore override this pin with the
+# RELEASE_CERT_SHA256 environment variable (lowercase hex, no colons), e.g. from
+# `apksigner verify --print-certs <apk>` or `keytool -list -v -keystore` output.
+SIGNING_CERT_SHA256 = (
+    os.environ.get('RELEASE_CERT_SHA256') or
+    'fd582390f042145bea22433299b657ce79be69f23c17171232f55d6cfc12d7ad'
+).replace(':', '').strip().lower()
+
+# Release package name; forks override it with RELEASE_PACKAGE_NAME.
+EXPECTED_PACKAGE_NAME = os.environ.get('RELEASE_PACKAGE_NAME') or 'com.limelight.qiin'
 
 
 def fail(message):
@@ -52,7 +62,13 @@ def main():
     signature, signature_stderr = run([apksigner, 'verify', '--print-certs', str(apk)])
     signers = re.findall(r'^Signer #(\d+) certificate SHA-256 digest: ([0-9a-fA-F]{64})\s*$', signature, re.MULTILINE)
     if len(signers) != 1 or signers[0][0] != '1' or signers[0][1].lower() != SIGNING_CERT_SHA256:
-        fail('APK signing certificate does not match the pinned release certificate, or multiple signers are present')
+        found = ', '.join(f'signer #{index} {digest.lower()}' for index, digest in signers) or 'no signer digest found'
+        fail(
+            'APK signing certificate does not match the pinned release certificate, or multiple signers are present\n'
+            f'  expected: {SIGNING_CERT_SHA256}\n'
+            f'  found:    {found}\n'
+            '  set RELEASE_CERT_SHA256 (repository variable or secret) to the expected digest of your own keystore'
+        )
     warnings = [line for line in (signature + '\n' + signature_stderr).splitlines() if line.startswith('WARNING:')]
     if warnings:
         print(f'apksigner reported {len(warnings)} warnings; first: {warnings[0]}', file=sys.stderr)
@@ -62,7 +78,7 @@ def main():
     if len(package_lines) != 1:
         fail('aapt did not return exactly one package description')
     attrs = dict(re.findall(r"(?:^|\s)(name|versionCode|versionName)='([^']*)'", package_lines[0]))
-    for key, expected in [('name', 'com.limelight.qiin'), ('versionCode', expected_code), ('versionName', expected_version)]:
+    for key, expected in [('name', EXPECTED_PACKAGE_NAME), ('versionCode', expected_code), ('versionName', expected_version)]:
         if attrs.get(key) != expected:
             fail(f'APK {key} mismatch: expected {expected!r}, got {attrs.get(key)!r}')
 
