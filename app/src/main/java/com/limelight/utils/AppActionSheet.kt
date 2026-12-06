@@ -28,13 +28,18 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -128,8 +133,13 @@ object AppActionSheet {
 
     /** Hosts custom, live content in the same window, theme, and dismissal model as
      * the standard action sheets. Custom content should be built from the shared
-     * action-sheet composables below so controller focus remains consistent. */
-    fun showCustom(context: Context, content: @Composable () -> Unit): Dialog {
+     * action-sheet composables below so controller focus remains consistent.
+     *
+     * [imeAware] opts the window into soft-input handling: the dialog stops resizing
+     * the window for the keyboard and the content is expected to consume the IME
+     * inset itself (see [ActionSheetContainer]'s `respectIme`). Needed by sheets that
+     * host text fields, because a floating dialog ignores ADJUST_RESIZE. */
+    fun showCustom(context: Context, imeAware: Boolean = false, content: @Composable () -> Unit): Dialog {
         val dialog = ComponentDialog(context, R.style.AppActionSheetStyle)
         val composeView = ComposeView(context).apply {
             setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnDetachedFromWindow)
@@ -137,7 +147,7 @@ object AppActionSheet {
                 AppActionSheetTheme(content)
             }
         }
-        prepareDialog(dialog, composeView)
+        prepareDialog(dialog, composeView, imeAware = imeAware)
         return dialog
     }
 
@@ -317,6 +327,7 @@ object AppActionSheet {
         dialog: ComponentDialog,
         contentView: ComposeView,
         fullScreen: Boolean = false,
+        imeAware: Boolean = false,
         hostWindow: Window? = null
     ) {
         val resolvedHostWindow = hostWindow ?: (contentView.context as? Activity)?.window
@@ -353,6 +364,12 @@ object AppActionSheet {
                             WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
                     }
                 }
+            } else if (imeAware) {
+                // A floating dialog ignores ADJUST_RESIZE, so the keyboard is drawn over
+                // its bottom-anchored content. Stop the window from handling insets and
+                // let the Compose content lift itself with the IME inset instead.
+                WindowCompat.setDecorFitsSystemWindows(window, false)
+                window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING)
             }
             window.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
             window.attributes = window.attributes.apply {
@@ -601,6 +618,7 @@ object AppActionSheet {
     @Composable
     internal fun ActionSheetContainer(
         respectNavigationBars: Boolean = true,
+        respectIme: Boolean = false,
         shieldBackgroundTouches: Boolean = false,
         outerPadding: PaddingValues = PaddingValues(start = horizontalInset, end = horizontalInset, bottom = 10.dp),
         content: @Composable ColumnScope.() -> Unit
@@ -619,7 +637,17 @@ object AppActionSheet {
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .then(if (respectNavigationBars) Modifier.navigationBarsPadding() else Modifier)
+                .then(
+                    when {
+                        // safeDrawing's bottom is whichever is larger: the navigation bar
+                        // or the keyboard, so an IME-aware sheet lifts without doubling up.
+                        respectIme -> Modifier.windowInsetsPadding(
+                            WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom)
+                        )
+                        respectNavigationBars -> Modifier.navigationBarsPadding()
+                        else -> Modifier
+                    }
+                )
                 .then(touchShield?.let {
                     Modifier.clickable(it, indication = null, onClick = {})
                 } ?: Modifier)
