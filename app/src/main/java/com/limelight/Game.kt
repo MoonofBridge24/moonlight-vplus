@@ -3242,8 +3242,8 @@ class Game : ThemedComponentActivity(), SurfaceHolder.Callback,
         HostCursorState.visible = hostCursorVisible
         // 被控端光标可见 = 鼠标解锁（打开背包、呼出界面），用于皇冠智能隐藏
         notifyCrownHostCursorVisibility(hostCursorVisible)
-        // 可选：解锁时自动切到桌面指针模式，方便拖动界面
-        handleAutoDesktopMouseMode(hostCursorVisible)
+        // 可选：按锁定状态在「触控板 + 低延迟本地光标」与「外接鼠标」之间自动切换
+        handleSmartMouseMode(hostCursorVisible)
     }
 
     private var lastCrownHostCursorVisible: Boolean? = null
@@ -3258,60 +3258,109 @@ class Game : ThemedComponentActivity(), SurfaceHolder.Callback,
         }
     }
 
-    private val autoDesktopMouseHandler = Handler(Looper.getMainLooper())
-    private var autoDesktopMousePending: Boolean? = null
+    private val smartMouseHandler = Handler(Looper.getMainLooper())
+    private var smartMousePendingLocked: Boolean? = null
+    private var smartMouseAppliedLocked: Boolean? = null
+    private var smartMouseSnapshot: SmartMouseSnapshot? = null
 
-    fun isAutoDesktopMouseOnUnlockEnabled(): Boolean =
-        defaultPreferences().getBoolean(AUTO_DESKTOP_MOUSE_PREF_STRING, false)
+    private data class SmartMouseSnapshot(
+        val touchscreenTrackpad: Boolean,
+        val nativeMousePointer: Boolean,
+        val absoluteMouseMode: Boolean,
+        val localCursorRendering: Boolean
+    )
 
-    fun setAutoDesktopMouseOnUnlockEnabled(enabled: Boolean) {
+    fun isSmartMouseModeEnabled(): Boolean =
+        defaultPreferences().getBoolean(SMART_MOUSE_MODE_PREF_STRING, false)
+
+    /**
+     * 智能鼠标模式：鼠标被游戏捕获时用「触控板 + 低延迟本地光标」，
+     * 解锁时切回「外接鼠标（系统指针）」，并持续监听光标状态以便锁定后切回。
+     */
+    fun setSmartMouseModeEnabled(enabled: Boolean) {
         defaultPreferences().edit()
-            .putBoolean(AUTO_DESKTOP_MOUSE_PREF_STRING, enabled)
+            .putBoolean(SMART_MOUSE_MODE_PREF_STRING, enabled)
             .apply()
-        if (!enabled) {
-            autoDesktopMouseHandler.removeCallbacksAndMessages(null)
-            autoDesktopMousePending = null
+        smartMouseHandler.removeCallbacksAndMessages(null)
+        smartMousePendingLocked = null
+        if (enabled) {
+            captureSmartMouseSnapshot()
+            val known = HostCursorState.visible
+            if (known != null) {
+                applySmartMouseState(!known)
+            } else {
+                smartMouseAppliedLocked = null
+            }
+        } else {
+            restoreSmartMouseSnapshot()
         }
     }
 
+    private fun captureSmartMouseSnapshot() {
+        if (smartMouseSnapshot != null) {
+            return
+        }
+        smartMouseSnapshot = SmartMouseSnapshot(
+            touchscreenTrackpad = prefConfig.touchscreenTrackpad,
+            nativeMousePointer = prefConfig.enableNativeMousePointer,
+            absoluteMouseMode = prefConfig.absoluteMouseMode,
+            localCursorRendering = prefConfig.enableLocalCursorRendering
+        )
+    }
+
+    private fun restoreSmartMouseSnapshot() {
+        val snapshot = smartMouseSnapshot ?: return
+        smartMouseSnapshot = null
+        smartMouseAppliedLocked = null
+        prefConfig.absoluteMouseMode = snapshot.absoluteMouseMode
+        prefConfig.enableLocalCursorRendering = snapshot.localCursorRendering
+        touchInputHandler.setTouchMode(snapshot.touchscreenTrackpad)
+        enableNativeMousePointer(snapshot.nativeMousePointer)
+    }
+
     /**
-     * 解锁鼠标（被控端光标可见）时自动切到桌面指针模式，锁定后切回捕获模式。
-     *
-     * 依赖本地光标模式回报的光标可见性，因此在「外接鼠标（捕获指针）」这类
-     * 由主机合成光标的模式下不会生效。
+     * 光标可见性一变就排一次切换。锁定/解锁常伴随光标闪烁，
+     * 所以延迟合并，避免来回抽搐。
      */
-    private fun handleAutoDesktopMouseMode(hostCursorVisible: Boolean) {
-        if (!prefConfig.supportsDesktopMouseMode) {
+    private fun handleSmartMouseMode(hostCursorVisible: Boolean) {
+        if (!isSmartMouseModeEnabled()) {
+            smartMouseHandler.removeCallbacksAndMessages(null)
+            smartMousePendingLocked = null
             return
         }
-        if (!isAutoDesktopMouseOnUnlockEnabled()) {
-            autoDesktopMouseHandler.removeCallbacksAndMessages(null)
-            autoDesktopMousePending = null
+        val locked = !hostCursorVisible
+        if (smartMousePendingLocked == locked || (smartMousePendingLocked == null && smartMouseAppliedLocked == locked)) {
             return
         }
-
-        // 可见 = 解锁 = 桌面绝对定位；不可见 = 锁定 = 捕获相对位移
-        val desktopMode = hostCursorVisible
-        if (prefConfig.absoluteMouseMode == desktopMode) {
-            autoDesktopMouseHandler.removeCallbacksAndMessages(null)
-            autoDesktopMousePending = null
-            return
-        }
-        if (autoDesktopMousePending == desktopMode) {
-            return
-        }
-        autoDesktopMousePending = desktopMode
-
-        // 光标可见性会短暂抖动（隐藏光标、切地图），延迟合并后再切换
-        autoDesktopMouseHandler.removeCallbacksAndMessages(null)
-        autoDesktopMouseHandler.postDelayed({
+        smartMousePendingLocked = locked
+        smartMouseHandler.removeCallbacksAndMessages(null)
+        smartMouseHandler.postDelayed({
+            smartMousePendingLocked = null
             if (destroying || isFinishing) return@postDelayed
-            if (!isAutoDesktopMouseOnUnlockEnabled()) return@postDelayed
-            if (!prefConfig.supportsDesktopMouseMode) return@postDelayed
-            if (prefConfig.absoluteMouseMode == desktopMode) return@postDelayed
-            setExternalMouseDesktopMode(desktopMode)
-            LimeLog.info("Auto desktop mouse: desktopMode=$desktopMode")
-        }, AUTO_DESKTOP_MOUSE_DEBOUNCE_MS)
+            if (!isSmartMouseModeEnabled()) return@postDelayed
+            if (smartMouseAppliedLocked == locked) return@postDelayed
+            applySmartMouseState(locked)
+        }, SMART_MOUSE_MODE_DEBOUNCE_MS)
+    }
+
+    private fun applySmartMouseState(locked: Boolean) {
+        if (destroying || isFinishing) {
+            return
+        }
+        // 本地光标渲染必须保持开启，否则收不到光标状态，锁定后就无法切回去
+        prefConfig.enableLocalCursorRendering = true
+        if (locked) {
+            // 游戏捕获鼠标：触控板 + 低延迟本地光标
+            prefConfig.absoluteMouseMode = false
+            enableNativeMousePointer(false)
+            touchInputHandler.setTouchMode(true)
+        } else {
+            // 鼠标解锁：外接鼠标（系统指针 + 桌面绝对定位）
+            setExternalMouseDesktopMode(true)
+            touchInputHandler.setTouchMode(false)
+        }
+        smartMouseAppliedLocked = locked
+        LimeLog.info("Smart mouse mode: locked=$locked")
     }
 
     private fun updateStreamViewSize(width: Int, height: Int, forceFixedSize: Boolean) {
@@ -4573,8 +4622,8 @@ class Game : ThemedComponentActivity(), SurfaceHolder.Callback,
         private const val STATE_DISPLAY_SETTINGS_COMMITTED = "display_settings_committed"
         private const val STATE_CROWN_SESSION_CONFIG = "crown_session_config"
         private const val HOST_APP_EXIT_TIMEOUT_MS = 10_000L
-        private const val AUTO_DESKTOP_MOUSE_PREF_STRING = "pref_auto_desktop_mouse_on_unlock"
-        private const val AUTO_DESKTOP_MOUSE_DEBOUNCE_MS = 180L
+        private const val SMART_MOUSE_MODE_PREF_STRING = "pref_smart_mouse_mode"
+        private const val SMART_MOUSE_MODE_DEBOUNCE_MS = 250L
         val REFERENCE_HORIZ_RES = 1280
         val REFERENCE_VERT_RES = 720
 

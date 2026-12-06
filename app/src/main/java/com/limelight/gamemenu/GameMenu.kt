@@ -847,30 +847,30 @@ class GameMenu(
             )
         )
 
-        //鼠标解锁时自动切到桌面指针模式
+        //智能鼠标模式：锁定用触控板本地光标，解锁切外接鼠标
         if (game.prefConfig.supportsDesktopMouseMode) {
-            val autoDesktopMouseToggle = Runnable {
-                val enabled = !game.isAutoDesktopMouseOnUnlockEnabled()
-                game.setAutoDesktopMouseOnUnlockEnabled(enabled)
+            val smartMouseToggle = Runnable {
+                val enabled = !game.isSmartMouseModeEnabled()
+                game.setSmartMouseModeEnabled(enabled)
                 Toast.makeText(
                     game,
-                    if (enabled) getString(R.string.toast_auto_desktop_mouse_enabled)
-                    else getString(R.string.toast_auto_desktop_mouse_disabled),
+                    if (enabled) getString(R.string.toast_smart_mouse_mode_enabled)
+                    else getString(R.string.toast_smart_mouse_mode_disabled),
                     Toast.LENGTH_SHORT
                 ).show()
             }
             touchModeOptionsList.add(
                 MenuOption(
-                    label = getString(R.string.game_menu_auto_desktop_mouse),
+                    label = getString(R.string.game_menu_smart_mouse_mode),
                     isWithGameFocus = false,
-                    runnable = autoDesktopMouseToggle,
+                    runnable = smartMouseToggle,
                     iconKey = null,
                     isShowIcon = false,
                     isKeepDialog = true,
-                    subtitle = getString(R.string.game_menu_auto_desktop_mouse_summary),
+                    subtitle = getString(R.string.game_menu_smart_mouse_mode_summary),
                     inlineControl = InlineControl.Toggle(
-                        checked = game.isAutoDesktopMouseOnUnlockEnabled(),
-                        toggleAction = autoDesktopMouseToggle
+                        checked = game.isSmartMouseModeEnabled(),
+                        toggleAction = smartMouseToggle
                     ),
                     presentation = GameMenuOptionPresentation.COMPATIBLE_ACTION
                 )
