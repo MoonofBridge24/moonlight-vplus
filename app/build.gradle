@@ -104,8 +104,8 @@ android {
 
         // 记录最近一次发布的版本。发版时由 CI 依据 tag 和发布历史覆写
         // （见 .github/release/version-code.sh）。
-        versionName "12.18-rc3"
-        versionCode = 121531015
+        versionName "12.18.1"
+        versionCode = 121531016
 
         // Optional GitHub OAuth App client ID. Enable Device Flow on the OAuth app,
         // then set githubOAuthClientId in local.properties, pass -PgithubOAuthClientId=...,
@@ -268,7 +268,9 @@ android {
             // is to please change the applicationId before you publish.
             //
             // TL;DR: Leave the following line alone!
-            applicationIdSuffix ".qiin"
+            // 本仓库（MoonofBridge24 fork）不使用上游的 .qiin 包名，改成自己的后缀，
+            // 避免与上游正式包互相覆盖；改这里前请确认已有用户的升级路径。
+            applicationIdSuffix ".moonofbridge"
             resValue "string", "app_label", audioHapticsAppLabel
             resValue "string", "app_label_root", "Moonlight (Root)"
 

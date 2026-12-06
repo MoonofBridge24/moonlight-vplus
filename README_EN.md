@@ -56,6 +56,20 @@ Moonlight V+ extends [moonlight-android](https://github.com/moonlight-stream/moo
 
 To choose a feature by what you want to do, see the [Moonlight V+ feature guide](docs/VPLUS_FEATURES_EN.md): Crown profiles, Foundation Sunshine actions, displays, haptics, and frame generation.
 
+## Changes in This Fork
+
+This repository is a personal fork of [Moonlight V+](https://github.com/qiin2333/moonlight-vplus). On top of upstream it adds (from `12.18.1`):
+
+| Category | Feature | Description |
+|----------|---------|-------------|
+| **Crown** | Visibility toggle key | One on-screen key shows/hides a chosen set of keys, with select-all / clear-all and include-or-exclude list semantics |
+| | Smart hide | Shows/hides chosen keys automatically from the host mouse lock state, with two switchable candidate sets |
+| **Input** | Smart mouse mode | Switches to the trackpad low-latency local cursor while the mouse is locked and back to external-mouse behaviour on unlock, re-armed by watching the lock state (toggle in the in-stream V+ menu) |
+| | Look and cursor fixes | Trackpad / local-cursor input can rotate the view while the mouse is captured; the cursor no longer jumps to a screen corner after unlock; the local cursor layer now sits above video and below the on-screen keys and crown config page |
+| | Add-address form | The form is no longer covered by the keyboard (standalone commit, ready to send upstream) |
+
+To avoid clashing with upstream, this fork's release package is `com.limelight.moonofbridge` (upstream uses `com.limelight.qiin`), so both can be installed side by side; the debug package stays `com.limelight.vplus_debug`.
+
 ## Getting Started
 
 ### Requirements
