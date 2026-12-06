@@ -482,7 +482,7 @@
     <string name="perf_fps_info">Rx FPS：接收幀率\n• 從主機接收的視訊幀數\n• 理想情況下應該穩定\n\nRd FPS：渲染幀率\n• 用戶端解碼路徑實際渲染的幀數\n• 可能因裝置效能而降低\n\nFG FPS：插幀後幀率估算\n• 插幀增強啟用時顯示\n• 根據渲染幀率和目前輸出倍數估算\n\n效能指標：\n• Rx/Rd 接近表示解碼與渲染表現良好\n• FG 幀率過低可能影響插幀流暢度</string>
     <!-- 插幀增強 -->
     <string name="title_developer_unlock">解鎖開發者功能</string>
-    <string name="summary_developer_unlock_locked">驗證你的 GitHub Star 後即可解鎖開發者功能。</string>
+    <string name="summary_developer_unlock_locked">點擊即可解鎖開發者功能。</string>
     <string name="summary_developer_unlock_unlocked">本機已解鎖開發者功能，感謝你支持 Moonlight V+。</string>
     <string name="message_developer_unlock_required">開發者功能是 Moonlight V+ 的支持者功能。請登入 GitHub，App 會驗證你的帳號是否已經給專案點 Star。</string>
     <string name="message_developer_unlock_done">本機已解鎖開發者功能。你可以重新驗證 Star，或打開專案頁面。</string>

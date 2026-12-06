@@ -20,8 +20,6 @@ object DeveloperUnlockSettings {
 
     const val GITHUB_REPO_URL = "https://github.com/qiin2333/moonlight-vplus"
 
-    private const val VERIFICATION_MAX_AGE_MS = 30L * 24L * 60L * 60L * 1000L
-
     private const val LEGACY_PREF_STAR_UNLOCKED = "pref_framegen_star_unlocked"
     private const val LEGACY_PREF_STAR_ACCESS_TOKEN = "pref_framegen_star_access_token"
     private const val LEGACY_PREF_STAR_USER_LOGIN = "pref_framegen_star_user_login"
@@ -97,12 +95,15 @@ object DeveloperUnlockSettings {
 
     fun isUnlocked(prefs: SharedPreferences): Boolean {
         migrateLegacyPrefs(prefs)
-        if (!GitHubStarVerifier.isConfigured() || !prefs.getBoolean(PREF_UNLOCKED, false)) {
-            return false
+        return prefs.getBoolean(PREF_UNLOCKED, false)
+    }
+
+    fun unlockDirectly(prefs: SharedPreferences) {
+        migrateLegacyPrefs(prefs)
+        prefs.edit {
+            putBoolean(PREF_UNLOCKED, true)
+            putLong(PREF_VERIFIED_AT_MS, System.currentTimeMillis())
         }
-        val verifiedAtMs = prefs.getLong(PREF_VERIFIED_AT_MS, 0L)
-        val ageMs = System.currentTimeMillis() - verifiedAtMs
-        return verifiedAtMs > 0L && ageMs in 0L..VERIFICATION_MAX_AGE_MS
     }
 
     fun hasAccessTokenScope(

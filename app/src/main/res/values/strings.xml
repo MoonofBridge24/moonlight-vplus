@@ -1573,7 +1573,7 @@
 
     <!-- Frame Generation -->
     <string name="title_developer_unlock">Unlock developer features</string>
-    <string name="summary_developer_unlock_locked">Verify your GitHub Star to unlock developer features.</string>
+    <string name="summary_developer_unlock_locked">Tap to unlock developer features.</string>
     <string name="summary_developer_unlock_unlocked">Developer features are unlocked on this device. Thank you for supporting Moonlight V+.</string>
     <string name="message_developer_unlock_required">Developer features are available to Moonlight V+ supporters. Sign in with GitHub and the app will verify that your account has starred the project. The same authorization can also publish Crown Store pull requests when you choose to share a profile.</string>
     <string name="message_developer_unlock_done">Developer features are unlocked on this device. You can recheck your Star or open the project page.</string>

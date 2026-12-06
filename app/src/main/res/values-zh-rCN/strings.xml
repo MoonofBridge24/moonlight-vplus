@@ -1818,7 +1818,7 @@
 
     <!-- 插帧增强 -->
     <string name="title_developer_unlock">解锁开发者功能</string>
-    <string name="summary_developer_unlock_locked">验证你的 GitHub Star 后即可解锁开发者功能。</string>
+    <string name="summary_developer_unlock_locked">点击即可解锁开发者功能。</string>
     <string name="summary_developer_unlock_unlocked">本机已解锁开发者功能，感谢你支持 Moonlight V+。</string>
     <string name="message_developer_unlock_required">开发者功能是 Moonlight V+ 的支持者功能。请登录 GitHub，App 会验证你的账号是否已经给项目点 Star。</string>
     <string name="message_developer_unlock_done">本机已解锁开发者功能。你可以重新验证 Star，或打开项目页面。</string>

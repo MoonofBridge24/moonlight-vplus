@@ -3969,7 +3969,9 @@ class StreamSettings : ThemedAppCompatActivity() {
                         val prefs = PreferenceManager.getDefaultSharedPreferences(ctx)
                         if (!DeveloperUnlockSettings.isUnlocked(prefs)) {
                             showDeveloperUnlockDialog()
-                            return@OnPreferenceChangeListener false
+                            if (!DeveloperUnlockSettings.isUnlocked(prefs)) {
+                                return@OnPreferenceChangeListener false
+                            }
                         }
                         if (!FramegenSettings.isLosslessDllReady(prefs)) {
                             Toast.makeText(ctx, R.string.toast_framegen_need_lossless_dll, Toast.LENGTH_LONG).show()
@@ -3994,7 +3996,9 @@ class StreamSettings : ThemedAppCompatActivity() {
                         val prefs = PreferenceManager.getDefaultSharedPreferences(ctx)
                         if (!DeveloperUnlockSettings.isUnlocked(prefs)) {
                             showDeveloperUnlockDialog()
-                            return@OnPreferenceChangeListener false
+                            if (!DeveloperUnlockSettings.isUnlocked(prefs)) {
+                                return@OnPreferenceChangeListener false
+                            }
                         }
                         if (!FramegenSettings.isLosslessDllReady(prefs)) {
                             Toast.makeText(ctx, R.string.toast_framegen_need_lossless_dll, Toast.LENGTH_LONG).show()
@@ -4645,46 +4649,9 @@ class StreamSettings : ThemedAppCompatActivity() {
         private fun showDeveloperUnlockDialog() {
             val ctx = requireContext()
             val prefs = PreferenceManager.getDefaultSharedPreferences(ctx)
-            val alreadyUnlocked = DeveloperUnlockSettings.isUnlocked(prefs)
-            if (!GitHubStarVerifier.isConfigured()) {
-                appDialogBuilder(ctx)
-                    .setTitle(R.string.title_developer_unlock)
-                    .setMessage(R.string.message_developer_oauth_unconfigured)
-                    .setPositiveButton(R.string.action_developer_open_project) { _, _ ->
-                        openDeveloperProjectPage()
-                    }
-                    .setNegativeButton(android.R.string.cancel, null)
-                    .showStyled()
-                return
-            }
-
-            if (!alreadyUnlocked) {
-                val pendingDeviceCode = GitHubDeviceAuthorization.loadPendingDeviceCode(ctx.applicationContext)
-                if (pendingDeviceCode?.scope == GitHubStarVerifier.OAuthScope.STAR_VERIFICATION) {
-                    developerPendingDeviceCode = pendingDeviceCode
-                    showDeveloperDeviceCodeDialog(pendingDeviceCode)
-                    pollDeveloperPendingDeviceCode(showPendingToast = false)
-                    return
-                }
-            }
-
-            appDialogBuilder(ctx)
-                .setTitle(R.string.title_developer_unlock)
-                .setMessage(
-                    if (alreadyUnlocked) {
-                        R.string.message_developer_unlock_done
-                    } else {
-                        R.string.message_developer_unlock_required
-                    }
-                )
-                .setPositiveButton(R.string.action_developer_verify_star) { _, _ ->
-                    startDeveloperUnlockVerification()
-                }
-                .setNeutralButton(R.string.action_developer_open_project) { _, _ ->
-                    openDeveloperProjectPage()
-                }
-                .setNegativeButton(android.R.string.cancel, null)
-                .showStyled()
+            DeveloperUnlockSettings.unlockDirectly(prefs)
+            Toast.makeText(ctx, R.string.toast_developer_unlocked, Toast.LENGTH_SHORT).show()
+            refreshDeveloperFeatureGateState()
         }
 
         private fun startDeveloperUnlockVerification(
