@@ -2,15 +2,16 @@ package com.limelight
 
 import android.app.Dialog
 import android.content.Context
-import android.view.WindowManager
 import android.widget.Toast
 import androidx.annotation.StringRes
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectableGroup
@@ -31,6 +32,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
@@ -76,7 +78,7 @@ internal fun showHostRouteSheet(context: Context, computer: ComputerDetails, bin
     val uuid = requireNotNull(computer.uuid)
     lateinit var dialog: Dialog
     var adding by mutableStateOf(false)
-    dialog = AppActionSheet.showCustom(context) {
+    dialog = AppActionSheet.showCustom(context, imeAware = true) {
         val scope = rememberCoroutineScope()
         var routes by remember { mutableStateOf(computer.knownRoutes()) }
         var results by remember { mutableStateOf(emptyMap<RouteEndpoint, RouteProbeResult>()) }
@@ -124,13 +126,19 @@ internal fun showHostRouteSheet(context: Context, computer: ComputerDetails, bin
             }
         }
         BackHandler(enabled = adding) { adding = false }
-        AppActionSheet.ActionSheetContainer {
+        val density = LocalDensity.current
+        // Reserve room for the keyboard so the sheet never grows past the screen and
+        // gets clipped behind it; the container lifts the content by the same inset.
+        val maxBodyHeight = with(density) {
+            (LocalConfiguration.current.screenHeightDp * 0.68f).dp - WindowInsets.ime.getBottom(this).toDp()
+        }.coerceAtLeast(160.dp)
+        AppActionSheet.ActionSheetContainer(respectIme = true) {
             AppActionSheet.ActionSheetHeader(
                 stringResource(if (adding) R.string.host_route_add else R.string.host_route_title),
                 computer.name, false
             )
             Column(Modifier.fillMaxWidth()
-                .heightIn(max = (LocalConfiguration.current.screenHeightDp * 0.68f).dp)
+                .heightIn(max = maxBodyHeight)
                 .verticalScroll(rememberScrollState()).padding(horizontal = 8.dp)
             ) {
                 if (adding) {
@@ -186,7 +194,6 @@ internal fun showHostRouteSheet(context: Context, computer: ComputerDetails, bin
             }
         }
     }
-    dialog.window?.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
     dialog.setOnKeyListener { _, key, event ->
         UiDismissKeyHandler.handle(event.action, key) {
             if (adding) adding = false else dialog.cancel()
