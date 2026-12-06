@@ -3,6 +3,10 @@
     "v12.18.1": {
       "commit": "08b0796b9fbc1273ace2e601aee9a5fb36719e08",
       "versionCode": 121531017
+    },
+    "v12.19.0": {
+      "commit": "51033a7b2e6310ab21ea2b061fe84a61d7b1c012",
+      "versionCode": 121531018
     }
   },
   "schema": 1
