@@ -847,36 +847,6 @@ class GameMenu(
             )
         )
 
-        //智能鼠标模式：锁定用触控板本地光标，解锁切外接鼠标
-        if (game.prefConfig.supportsDesktopMouseMode) {
-            val smartMouseToggle = Runnable {
-                val enabled = !game.isSmartMouseModeEnabled()
-                game.setSmartMouseModeEnabled(enabled)
-                Toast.makeText(
-                    game,
-                    if (enabled) getString(R.string.toast_smart_mouse_mode_enabled)
-                    else getString(R.string.toast_smart_mouse_mode_disabled),
-                    Toast.LENGTH_SHORT
-                ).show()
-            }
-            touchModeOptionsList.add(
-                MenuOption(
-                    label = getString(R.string.game_menu_smart_mouse_mode),
-                    isWithGameFocus = false,
-                    runnable = smartMouseToggle,
-                    iconKey = null,
-                    isShowIcon = false,
-                    isKeepDialog = true,
-                    subtitle = getString(R.string.game_menu_smart_mouse_mode_summary),
-                    inlineControl = InlineControl.Toggle(
-                        checked = game.isSmartMouseModeEnabled(),
-                        toggleAction = smartMouseToggle
-                    ),
-                    presentation = GameMenuOptionPresentation.COMPATIBLE_ACTION
-                )
-            )
-        }
-
         //触控板仅移动
         if (isTouchscreenTrackpad) {
             touchModeOptionsList.add(
@@ -3355,6 +3325,33 @@ class GameMenu(
             inlineControl = InlineControl.Toggle(game.getisTouchOverrideEnabled())
         ))
 
+        // 智能鼠标模式：锁定时触控板本地光标，解锁时外接鼠标
+        if (game.prefConfig.supportsDesktopMouseMode) {
+            val smartMouseEnabled = game.isSmartMouseModeEnabled()
+            val smartMouseToggle = Runnable {
+                val enabled = !game.isSmartMouseModeEnabled()
+                game.setSmartMouseModeEnabled(enabled)
+                Toast.makeText(
+                    game,
+                    if (enabled) getString(R.string.toast_smart_mouse_mode_enabled)
+                    else getString(R.string.toast_smart_mouse_mode_disabled),
+                    Toast.LENGTH_SHORT
+                ).show()
+            }
+            normalOptions.add(MenuOption(
+                label = getString(R.string.game_menu_smart_mouse_mode),
+                isWithGameFocus = false,
+                runnable = smartMouseToggle,
+                iconKey = "smart_mouse_mode",
+                isShowIcon = true,
+                isKeepDialog = true,
+                inlineControl = InlineControl.Toggle(
+                    checked = smartMouseEnabled,
+                    toggleAction = smartMouseToggle
+                )
+            ))
+        }
+
         // 王冠功能
         val crownEnabled = game.isCrownFeatureEnabled
         normalOptions.add(MenuOption(
@@ -3660,6 +3657,7 @@ class GameMenu(
             "game_menu_disconnect_and_quit" to R.drawable.ic_candy_quit,
             "game_menu_cancel" to R.drawable.ic_cancel_cute,
             "mouse_mode" to R.drawable.ic_candy_mouse,
+            "smart_mouse_mode" to R.drawable.ic_mouse_emulation_cute,
             "game_menu_mouse_emulation" to R.drawable.ic_mouse_emulation_cute,
             "game_menu_pan_zoom" to R.drawable.ic_pan_zoom_cute,
             "crown_function_menu" to R.drawable.ic_super_crown,
