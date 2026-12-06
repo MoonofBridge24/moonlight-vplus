@@ -119,6 +119,8 @@ class RelativeTouchContext(
     // 被控端鼠标是否已被游戏捕获（光标不可见，例如 FPS 控制视角）
     @Volatile
     private var hostCursorLocked = false
+    // 上一次观察到的锁定状态，用于识别「锁定 → 解锁」的切换瞬间
+    private var lastKnownLocked: Boolean? = null
 
     private val dragTimerRunnable = Runnable {
         // Check if someone already set move
@@ -189,6 +191,32 @@ class RelativeTouchContext(
      */
     fun setHostCursorLocked(locked: Boolean) {
         hostCursorLocked = locked
+        trackCursorLockTransition(locked)
+    }
+
+    /**
+     * 跟踪锁定状态变化，在「锁定 → 解锁」的瞬间重新同步本地光标坐标。
+     *
+     * 捕获期间相对位移只驱动视角，本地光标坐标仍在屏幕范围内累加并被夹紧到边缘。
+     * 解锁后若继续用它做绝对定位，宿主光标会被拽到角落；而主动发居中包又会强行
+     * 改写被控端光标位置，同样表现为「跳走」。所以这里只把本地坐标同步回默认的
+     * 屏幕中央，不发任何定位包，由被控端保持它自己的光标位置。
+     */
+    private fun trackCursorLockTransition(locked: Boolean) {
+        val wasLocked = lastKnownLocked
+        lastKnownLocked = locked
+        if (wasLocked == true && !locked) {
+            resyncLocalCursorOnUnlock()
+        }
+    }
+
+    /** 解锁瞬间只重设本地光标坐标，绝不向被控端发送定位包。 */
+    private fun resyncLocalCursorOnUnlock() {
+        val renderer = localCursorRenderer
+        if (renderer == null || !this.enableLocalCursorRendering) {
+            return
+        }
+        renderer.resetToCenter()
     }
 
     override fun getActionIndex(): Int = actionIndex
@@ -603,6 +631,7 @@ class RelativeTouchContext(
         val renderer = localCursorRenderer
         val renderingLocally = renderer != null && this.enableLocalCursorRendering
         val locked = hostCursorLocked || HostCursorState.isLocked
+        trackCursorLockTransition(locked)
 
         if (renderingLocally) {
             // 本地光标位置持续累计，解锁后绝对定位不会跳动

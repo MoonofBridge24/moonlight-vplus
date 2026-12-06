@@ -68,6 +68,13 @@ class LocalCursorRenderer(
 
     fun getCursorAbsolutePosition(): FloatArray = floatArrayOf(cursorX, cursorY)
 
+    /** 把本地光标放回视图中央（解锁鼠标时与宿主光标对齐用）。 */
+    fun resetToCenter() {
+        cursorX = viewWidth / 2f
+        cursorY = viewHeight / 2f
+        postPosition()
+    }
+
     private fun postPosition() {
         uiHandler.post { cursorView?.updateCursorPosition(cursorX, cursorY) }
     }
