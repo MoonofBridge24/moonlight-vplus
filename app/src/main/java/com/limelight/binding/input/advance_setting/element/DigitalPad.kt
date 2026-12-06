@@ -28,6 +28,17 @@ class DigitalPad(attributesMap: Map<String, Any>,
                  controller: ElementController,
                  pageDeviceController: PageDeviceController,
                  context: Context) : Element(attributesMap, controller, context) {
+    /** 等比设置大小：宽、高与圆角按同一比例缩放（圆形按键缩放后仍是正圆） */
+    fun setElementSize(size: Int) {
+        val baseSize = min(getElementWidth(), getElementHeight())
+        if (baseSize <= 0) {
+            return
+        }
+        val scale = size.toFloat() / baseSize
+        setElementWidth((getElementWidth() * scale).roundToInt())
+        setElementHeight((getElementHeight() * scale).roundToInt())
+    }
+
     companion object {
         const val DIGITAL_PAD_DIRECTION_NO_DIRECTION = 0
         const val DIGITAL_PAD_DIRECTION_LEFT = 1
@@ -394,6 +405,7 @@ class DigitalPad(attributesMap: Map<String, Any>,
             }
         })
 
+        val sizeNumberSeekbar = digitalPadPage!!.findViewById<NumberSeekbar>(R.id.page_digital_pad_size)
         widthNumberSeekbar.setProgressMax(widthMax)
         widthNumberSeekbar.setProgressMin(widthMin)
         widthNumberSeekbar.setValueWithNoCallBack(getElementWidth())
@@ -406,6 +418,7 @@ class DigitalPad(attributesMap: Map<String, Any>,
             }
 
             override fun onStopTrackingTouch(seekBar: SeekBar) {
+                sizeNumberSeekbar.setValueWithNoCallBack(min(getElementWidth(), getElementHeight()))
                 save()
             }
         })
@@ -416,6 +429,26 @@ class DigitalPad(attributesMap: Map<String, Any>,
         heightNumberSeekbar.setOnNumberSeekbarChangeListener(object : NumberSeekbar.OnNumberSeekbarChangeListener {
             override fun onProgressChanged(seekBar: SeekBar, progress: Int, fromUser: Boolean) {
                 setElementHeight(progress)
+            }
+
+            override fun onStartTrackingTouch(seekBar: SeekBar) {
+            }
+
+            override fun onStopTrackingTouch(seekBar: SeekBar) {
+                sizeNumberSeekbar.setValueWithNoCallBack(min(getElementWidth(), getElementHeight()))
+                save()
+            }
+        })
+
+        // 「大小」滑条：宽、高与圆角按同一比例缩放（形状不变）
+        sizeNumberSeekbar.setProgressMin(widthMin)
+        sizeNumberSeekbar.setProgressMax(min(widthMax, heightMax))
+        sizeNumberSeekbar.setValueWithNoCallBack(min(getElementWidth(), getElementHeight()))
+        sizeNumberSeekbar.setOnNumberSeekbarChangeListener(object : NumberSeekbar.OnNumberSeekbarChangeListener {
+            override fun onProgressChanged(seekBar: SeekBar, progress: Int, fromUser: Boolean) {
+                setElementSize(progress)
+                widthNumberSeekbar.setValueWithNoCallBack(getElementWidth())
+                heightNumberSeekbar.setValueWithNoCallBack(getElementHeight())
             }
 
             override fun onStartTrackingTouch(seekBar: SeekBar) {

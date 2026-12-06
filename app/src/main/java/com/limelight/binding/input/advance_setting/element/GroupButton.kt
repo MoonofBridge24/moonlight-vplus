@@ -678,6 +678,7 @@ class GroupButton(attributesMap: Map<String, Any>,
             }
         })
 
+        val sizeNumberSeekbar = groupButtonPage!!.findViewById<NumberSeekbar>(R.id.page_group_button_size)
         widthNumberSeekbar.setProgressMax(widthMax)
         widthNumberSeekbar.setProgressMin(widthMin)
         widthNumberSeekbar.setValueWithNoCallBack(getElementWidth())
@@ -694,6 +695,7 @@ class GroupButton(attributesMap: Map<String, Any>,
 
             override fun onStopTrackingTouch(seekBar: SeekBar) {
                 radiusNumberSeekbar.setProgressMax(Math.min(getElementWidth(), getElementHeight()) / 2)
+                sizeNumberSeekbar.setValueWithNoCallBack(min(getElementWidth(), getElementHeight()))
 
                 save()
             }
@@ -715,7 +717,29 @@ class GroupButton(attributesMap: Map<String, Any>,
 
             override fun onStopTrackingTouch(seekBar: SeekBar) {
                 radiusNumberSeekbar.setProgressMax(Math.min(getElementWidth(), getElementHeight()) / 2)
+                sizeNumberSeekbar.setValueWithNoCallBack(min(getElementWidth(), getElementHeight()))
 
+                save()
+            }
+        })
+
+        // 「大小」滑条：宽、高与圆角按同一比例缩放（形状不变）
+        sizeNumberSeekbar.setProgressMin(widthMin)
+        sizeNumberSeekbar.setProgressMax(min(widthMax, heightMax))
+        sizeNumberSeekbar.setValueWithNoCallBack(min(getElementWidth(), getElementHeight()))
+        sizeNumberSeekbar.setOnNumberSeekbarChangeListener(object : NumberSeekbar.OnNumberSeekbarChangeListener {
+            override fun onProgressChanged(seekBar: SeekBar, progress: Int, fromUser: Boolean) {
+                setElementSize(progress)
+                widthNumberSeekbar.setValueWithNoCallBack(getElementWidth())
+                heightNumberSeekbar.setValueWithNoCallBack(getElementHeight())
+                radiusNumberSeekbar.setProgressMax(min(getElementWidth(), getElementHeight()) / 2)
+                radiusNumberSeekbar.setValueWithNoCallBack(radius)
+            }
+
+            override fun onStartTrackingTouch(seekBar: SeekBar) {
+            }
+
+            override fun onStopTrackingTouch(seekBar: SeekBar) {
                 save()
             }
         })
@@ -1132,6 +1156,18 @@ class GroupButton(attributesMap: Map<String, Any>,
                 }
             }
         }
+    }
+
+    /** 等比设置大小：宽、高与圆角按同一比例缩放（圆形按键缩放后仍是正圆） */
+    fun setElementSize(size: Int) {
+        val baseSize = min(getElementWidth(), getElementHeight())
+        if (baseSize <= 0) {
+            return
+        }
+        val scale = size.toFloat() / baseSize
+        setElementWidth((getElementWidth() * scale).roundToInt())
+        setElementHeight((getElementHeight() * scale).roundToInt())
+        setElementRadius((radius * scale).roundToInt())
     }
 
     protected fun setElementThick(thick: Int) {

@@ -2628,7 +2628,8 @@
     <string name="special_key_import_result">新增 %1$d 个，更新 %2$d 个</string>
     <!-- Special key panel: list edit hint -->
     <!-- 皇冠显隐控制按键 -->
-    <string name="crown_visibility_toggle_title">显隐控制按键</string>
+    <string name="crown_visibility_toggle_title">可见性切换</string>
+    <string name="crown_element_size">大小</string>
     <string name="crown_visibility_toggle_show_text">显示态文本</string>
     <string name="crown_visibility_toggle_hide_text">隐藏态文本</string>
     <string name="crown_visibility_toggle_default_show_text">显示</string>

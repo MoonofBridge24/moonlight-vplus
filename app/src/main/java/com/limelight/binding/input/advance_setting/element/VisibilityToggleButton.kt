@@ -866,11 +866,16 @@ class VisibilityToggleButton(attributesMap: Map<String, Any>,
         invalidate()
     }
 
-    /** 等比设置大小：宽、高一起变，圆角取宽高较小值的一半（默认就是正圆） */
+    /** 等比设置大小：宽、高与圆角按同一比例缩放（圆形按键缩放后仍是正圆） */
     private fun setElementSize(size: Int) {
-        setElementWidth(size)
-        setElementHeight(size)
-        setElementRadius(min(getElementWidth(), getElementHeight()) / 2)
+        val baseSize = min(getElementWidth(), getElementHeight())
+        if (baseSize <= 0) {
+            return
+        }
+        val scale = size.toFloat() / baseSize
+        setElementWidth((getElementWidth() * scale).roundToInt())
+        setElementHeight((getElementHeight() * scale).roundToInt())
+        setElementRadius((radius * scale).roundToInt())
         invalidate()
     }
 
