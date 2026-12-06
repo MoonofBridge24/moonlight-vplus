@@ -26,6 +26,8 @@ class CursorView : View {
     private var cursorY = -100f
     private var inputWantsCursor = false
     private var hostCursorVisible = false
+    // 客户端自身 UI（配置页等）盖在上面时让位，别把光标画到弹层上方
+    private var suppressed = false
     private val paint = Paint()
 
     constructor(context: Context) : super(context) {
@@ -95,13 +97,22 @@ class CursorView : View {
         invalidate()
     }
 
+    fun setSuppressed(suppressed: Boolean) {
+        if (this.suppressed == suppressed) {
+            return
+        }
+        this.suppressed = suppressed
+        updateVisibility()
+        invalidate()
+    }
+
     private fun updateVisibility() {
-        visibility = if (inputWantsCursor && hostCursorVisible) VISIBLE else GONE
+        visibility = if (inputWantsCursor && hostCursorVisible && !suppressed) VISIBLE else GONE
     }
 
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
-        if (!inputWantsCursor || !hostCursorVisible) return
+        if (!inputWantsCursor || !hostCursorVisible || suppressed) return
 
         val bmpToDraw: Bitmap?
         val pX: Float
