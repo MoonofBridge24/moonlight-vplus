@@ -26,6 +26,8 @@ import com.limelight.binding.input.advance_setting.superpage.NumberSeekbar
 import com.limelight.binding.input.advance_setting.superpage.SuperPageLayout
 
 import java.util.ArrayList
+import kotlin.math.min
+import kotlin.math.roundToInt
 
 class InvisibleAnalogStick(attributesMap: Map<String, Any>,
                            controller: ElementController,

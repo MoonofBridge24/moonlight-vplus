@@ -31,6 +31,8 @@ import com.limelight.binding.input.advance_setting.superpage.SuperPageLayout
 
 import java.lang.reflect.Type
 import java.util.HashMap
+import kotlin.math.min
+import kotlin.math.roundToInt
 
 /**
  * This is a digital button on screen element. It can function as a simple button,

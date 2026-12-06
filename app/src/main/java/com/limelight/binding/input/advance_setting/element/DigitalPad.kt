@@ -23,6 +23,8 @@ import com.limelight.binding.input.advance_setting.sqlite.SuperConfigDatabaseHel
 import com.limelight.binding.input.advance_setting.superpage.ElementEditText
 import com.limelight.binding.input.advance_setting.superpage.NumberSeekbar
 import com.limelight.binding.input.advance_setting.superpage.SuperPageLayout
+import kotlin.math.min
+import kotlin.math.roundToInt
 
 class DigitalPad(attributesMap: Map<String, Any>,
                  controller: ElementController,

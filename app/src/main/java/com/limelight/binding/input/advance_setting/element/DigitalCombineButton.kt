@@ -21,6 +21,8 @@ import com.limelight.binding.input.advance_setting.PageDeviceController
 import com.limelight.binding.input.advance_setting.superpage.ElementEditText
 import com.limelight.binding.input.advance_setting.superpage.NumberSeekbar
 import com.limelight.binding.input.advance_setting.superpage.SuperPageLayout
+import kotlin.math.min
+import kotlin.math.roundToInt
 
 /**
  * This is a digital button on screen element. It is used to get click and double click user input.
