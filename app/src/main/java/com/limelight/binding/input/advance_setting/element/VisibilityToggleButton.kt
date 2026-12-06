@@ -28,6 +28,7 @@ import com.limelight.binding.input.advance_setting.superpage.SuperPageLayout
 import com.limelight.utils.AppSwitchStyle
 import com.limelight.utils.AppSwitchView
 import kotlin.math.min
+import kotlin.math.roundToInt
 
 /**
  * 显隐控制按键。
