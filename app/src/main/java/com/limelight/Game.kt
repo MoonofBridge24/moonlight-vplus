@@ -3352,8 +3352,8 @@ class Game : ThemedComponentActivity(), SurfaceHolder.Callback,
         if (locked) {
             // 游戏捕获鼠标：触控板 + 低延迟本地光标
             prefConfig.absoluteMouseMode = false
-            enableNativeMousePointer(false)
             touchInputHandler.setTouchMode(true)
+            enableNativeMousePointer(false)
         } else {
             // 鼠标解锁：外接鼠标（系统指针 + 桌面绝对定位）
             setExternalMouseDesktopMode(true)
