@@ -106,9 +106,6 @@ class ControllerManager(layout: FrameLayout, context: Context) {
     }
     private val context: Context
 
-    /** 王冠界面显隐变化，供上层决定是否隐藏本地光标层。 */
-    var onOverlayVisibilityChanged: ((Boolean) -> Unit)? = null
-
     init {
         advanceSettingView = layout.findViewById<FrameLayout?>(R.id.advance_setting_view)
         virtualElementsLayer = advanceSettingView?.findViewById(R.id.layer_2_element)
@@ -126,20 +123,14 @@ class ControllerManager(layout: FrameLayout, context: Context) {
      * 隐藏王冠功能界面
      */
     fun hide() {
-        if (advanceSettingView != null) {
-            advanceSettingView.setVisibility(View.GONE)
-        }
-        onOverlayVisibilityChanged?.invoke(false)
+        advanceSettingView?.setVisibility(View.GONE)
     }
 
     /**
      * 显示王冠功能界面
      */
     fun show() {
-        if (advanceSettingView != null) {
-            advanceSettingView.setVisibility(View.VISIBLE)
-        }
-        onOverlayVisibilityChanged?.invoke(true)
+        advanceSettingView?.setVisibility(View.VISIBLE)
     }
 
     fun isVisible(): Boolean = advanceSettingView?.visibility == View.VISIBLE

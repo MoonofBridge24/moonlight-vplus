@@ -30,8 +30,7 @@
         android:background="@android:color/transparent"
         android:visibility="gone"
         android:clickable="false"
-        android:focusable="false"
-        android:elevation="10dp" />
+        android:focusable="false" />
 
     <FrameLayout
         android:id="@+id/advance_setting_view"

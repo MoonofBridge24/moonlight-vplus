@@ -4491,27 +4491,7 @@ class Game : ThemedComponentActivity(), SurfaceHolder.Callback,
         manager.setVirtualElementsSuppressedByKeyboard(
             manager.keyboardUIController?.isVisible == true
         )
-        manager.onOverlayVisibilityChanged = { visible ->
-            crownOverlayVisible = visible
-            refreshLocalCursorSuppression()
-        }
-        manager.superPagesController?.onPageVisibilityChanged = { visible ->
-            crownConfigPageVisible = visible
-            refreshLocalCursorSuppression()
-        }
         manager.refreshLayout()
-    }
-
-    private var crownOverlayVisible = true
-    private var crownConfigPageVisible = false
-
-    /**
-     * 本地光标层压在所有控件之上，客户端自己的配置页打开时要把光标让出去，
-     * 否则鼠标箭头会盖在王冠配置页上面。
-     */
-    private fun refreshLocalCursorSuppression() {
-        val suppressed = crownOverlayVisible && crownConfigPageVisible
-        findViewById<CursorView>(R.id.cursorOverlay)?.setSuppressed(suppressed)
     }
 
     /** Launchers and Desktop do not identify the actual game inside the video frame. */

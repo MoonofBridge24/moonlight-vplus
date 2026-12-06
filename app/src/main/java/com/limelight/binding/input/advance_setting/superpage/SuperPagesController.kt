@@ -28,9 +28,6 @@ class SuperPagesController(
     private var openingPage: SuperPageLayout? = null
     private var closingPage: SuperPageLayout? = null
 
-    /** 配置页是否正在屏幕上（pageNull 表示没有页面），供上层让出光标层。 */
-    var onPageVisibilityChanged: ((Boolean) -> Unit)? = null
-
     init {
         rightListener = object : SuperPageLayout.DoubleFingerSwipeListener {
             override fun onRightSwipe() {}
@@ -138,11 +135,6 @@ class SuperPagesController(
             pageNew.lastPage = pageNow
         }
         pageNow = pageNew
-        notifyPageVisibility()
-    }
-
-    private fun notifyPageVisibility() {
-        onPageVisibilityChanged?.invoke(pageNow !== pageNull)
     }
 
     fun returnOperation() {
