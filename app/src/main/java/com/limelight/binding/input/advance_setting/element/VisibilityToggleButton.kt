@@ -554,7 +554,16 @@ class VisibilityToggleButton(attributesMap: Map<String, Any>,
                         // 屏幕点选完回到列表，方便核对后按确定
                         showTargetSelectionDialog(dualPartB)
                     }
-                }
+                },
+                excludeState = excludeMode,
+                onExcludeChanged = { exclude ->
+                    // 包含/排除在选按键面板右上角切换，跟着列表一起保存
+                    excludeMode = exclude
+                    save()
+                    updateTargetVisibility()
+                    updateTargetSummaryText()
+                },
+                excludeLabelRes = R.string.crown_visibility_toggle_exclude_mode
         )
     }
 
@@ -608,7 +617,6 @@ class VisibilityToggleButton(attributesMap: Map<String, Any>,
         val textSizeNumberSeekbar = page.findViewById<NumberSeekbar>(R.id.page_visibility_toggle_button_text_size)
         val textElementEditText = page.findViewById<ElementEditText>(R.id.page_visibility_toggle_button_text)
         val hiddenTextElementEditText = page.findViewById<ElementEditText>(R.id.page_visibility_toggle_button_hidden_text)
-        val excludeModeSwitch = page.findViewById<AppSwitchView>(R.id.page_visibility_toggle_button_exclude_mode)
         val selectTargetButton = page.findViewById<LinearLayout>(R.id.page_visibility_toggle_button_select_target)
         val normalColorElementEditText = page.findViewById<ElementEditText>(R.id.page_visibility_toggle_button_normal_color)
         val pressedColorElementEditText = page.findViewById<ElementEditText>(R.id.page_visibility_toggle_button_pressed_color)
@@ -633,14 +641,6 @@ class VisibilityToggleButton(attributesMap: Map<String, Any>,
                 save()
             }
         })
-
-        excludeModeSwitch.isChecked = excludeMode
-        AppSwitchStyle.apply(excludeModeSwitch)
-        excludeModeSwitch.setOnCheckedChangeListener { _, isChecked ->
-            excludeMode = isChecked
-            save()
-            updateTargetVisibility()
-        }
 
         val dualSchemeSwitch = page.findViewById<AppSwitchView>(R.id.page_visibility_toggle_button_dual_scheme)
         val selectTargetButtonB = page.findViewById<LinearLayout>(R.id.page_visibility_toggle_button_select_target_b)

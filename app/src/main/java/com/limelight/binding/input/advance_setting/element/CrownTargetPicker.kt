@@ -39,7 +39,8 @@ object CrownTargetPicker {
         onApply: (Set<Long>) -> Unit,
         onScreenSelect: ((Set<Long>) -> Unit)? = null,
         excludeState: Boolean = false,
-        onExcludeChanged: ((Boolean) -> Unit)? = null
+        onExcludeChanged: ((Boolean) -> Unit)? = null,
+        excludeLabelRes: Int = R.string.crown_smart_hide_exclude_toggle
     ) {
         val density = context.resources.displayMetrics.density
         fun dp(value: Int): Int = (value * density + 0.5f).toInt()
@@ -159,7 +160,7 @@ object CrownTargetPicker {
             AppSwitchStyle.apply(excludeSwitch)
 
             val excludeLabel = TextView(context)
-            excludeLabel.text = context.getString(R.string.crown_smart_hide_exclude_toggle)
+            excludeLabel.text = context.getString(excludeLabelRes)
             excludeLabel.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
             excludeLabel.setTextColor(ContextCompat.getColor(context, R.color.app_dialog_text_secondary))
             excludeLabel.setPadding(dp(8), dp(6), dp(8), dp(6))

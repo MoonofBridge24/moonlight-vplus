@@ -23,6 +23,13 @@
 
             <include layout="@layout/crown_inspector_preview" />
 
+            <!-- 摇杆与隐藏摇杆一键互转 -->
+            <Button
+                android:id="@+id/page_analog_stick_switch"
+                android:layout_width="match_parent"
+                android:layout_height="46dp"
+                android:layout_marginBottom="10dp"
+                android:textSize="13sp"/>
 
             <!-- 🕹️ 基本信息 -->
             <LinearLayout
@@ -358,13 +365,7 @@
                     app:crownSectionIcon="@drawable/phc_settings"
                     style="@style/CrownSectionLabel"
                     android:paddingBottom="8dp"/>
-                
-                <Button
-                    android:id="@+id/page_analog_stick_switch"
-                    android:layout_width="match_parent"
-                    android:layout_height="46dp"
-                    android:layout_marginBottom="4dp"
-                    android:textSize="13sp"/>
+
                 <LinearLayout
                     android:orientation="horizontal"
                     android:layout_width="match_parent"
