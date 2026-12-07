@@ -536,7 +536,7 @@ class ElementController(private val controllerManager: ControllerManager, layout
         }
         // 排除列表为空 = 谁都不排除，于是这张列表管到其余所有按键；
         // 另一张列表里的按键仍归那张列表，避免两张列表抢同一个键
-        if (inList || otherList.contains(elementId)) null else true
+        return if (inList || otherList.contains(elementId)) null else true
     }
 
     /** 当前鼠标状态下这个按键该不该藏：true = 藏，null = 不参与智能隐藏。 */
