@@ -30,6 +30,7 @@ import android.widget.Toast
 import androidx.appcompat.widget.SwitchCompat
 import androidx.core.content.ContextCompat
 import com.limelight.utils.AppDialogStyler
+import com.limelight.utils.AppSwitchSpec
 import com.limelight.utils.AppSwitchStyle
 import com.limelight.utils.AppSwitchView
 
@@ -590,6 +591,9 @@ class ElementController(private val controllerManager: ControllerManager, layout
     private fun showSmartHideDialog() {
         val density = context.resources.displayMetrics.density
         fun dp(value: Int): Int = (value * density + 0.5f).toInt()
+        // 开关只占本体高度，靠行居中；给足 48dp 高度会让轨道贴顶部画
+        val switchHeight = dp(AppSwitchSpec.HEIGHT_DP)
+        var smartHideDialog: AlertDialog? = null
 
         val dialogLayout = LinearLayout(context)
         dialogLayout.orientation = LinearLayout.VERTICAL
@@ -599,7 +603,7 @@ class ElementController(private val controllerManager: ControllerManager, layout
         enableSwitch.text = ""
         enableSwitch.isChecked = smartHideEnabled
         enableSwitch.minimumWidth = dp(56)
-        enableSwitch.minimumHeight = dp(48)
+        enableSwitch.minimumHeight = switchHeight
         enableSwitch.background = null
         // 开关只显示状态，点击由整行处理，免得一行里出现两个点击目标
         enableSwitch.isClickable = false
@@ -620,7 +624,7 @@ class ElementController(private val controllerManager: ControllerManager, layout
         enableRow.isFocusable = true
         enableRow.addView(enableLabel, LinearLayout.LayoutParams(
                 0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-        enableRow.addView(enableSwitch, LinearLayout.LayoutParams(dp(56), dp(48)))
+        enableRow.addView(enableSwitch, LinearLayout.LayoutParams(dp(56), switchHeight))
         enableRow.setOnClickListener(object : View.OnClickListener {
             override fun onClick(v: View) {
                 enableSwitch.isChecked = !enableSwitch.isChecked
@@ -652,7 +656,7 @@ class ElementController(private val controllerManager: ControllerManager, layout
             switchView.text = ""
             switchView.isChecked = checked
             switchView.minimumWidth = dp(56)
-            switchView.minimumHeight = dp(44)
+            switchView.minimumHeight = switchHeight
             switchView.background = null
             // 开关只显示状态，点击交给整行
             switchView.isClickable = false
@@ -673,7 +677,7 @@ class ElementController(private val controllerManager: ControllerManager, layout
             row.isFocusable = true
             row.addView(labelView, LinearLayout.LayoutParams(
                     0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-            row.addView(switchView, LinearLayout.LayoutParams(dp(56), dp(44)))
+            row.addView(switchView, LinearLayout.LayoutParams(dp(56), switchHeight))
             row.setOnClickListener(object : View.OnClickListener {
                 override fun onClick(v: View) {
                     switchView.isChecked = !switchView.isChecked
@@ -706,16 +710,12 @@ class ElementController(private val controllerManager: ControllerManager, layout
 
         lockedButton.setOnClickListener(object : View.OnClickListener {
             override fun onClick(v: View) {
-                CrownTargetPicker.show(
-                    context,
-                    ArrayList(elementList),
-                    smartHideLockedIds.toSet(),
-                    { element -> CrownTargetPicker.describe(element, context) }
-                ) { pickedIds ->
-                    smartHideLockedIds.clear()
-                    smartHideLockedIds.addAll(pickedIds)
-                    refreshButtons()
-                }
+                // 列表选择期间收起本对话框，选完再按字段重建，避免开关状态丢失
+                smartHideEnabled = enableSwitch.isChecked
+                smartHideLockedExclude = lockedExcludeSwitch.isChecked
+                smartHideUnlockedExclude = unlockedExcludeSwitch.isChecked
+                smartHideDialog?.dismiss()
+                openSmartHidePicker(true) { showSmartHideDialog() }
             }
         })
         dialogLayout.addView(lockedButton, selectButtonParams())
@@ -723,16 +723,11 @@ class ElementController(private val controllerManager: ControllerManager, layout
 
         unlockedButton.setOnClickListener(object : View.OnClickListener {
             override fun onClick(v: View) {
-                CrownTargetPicker.show(
-                    context,
-                    ArrayList(elementList),
-                    smartHideUnlockedIds.toSet(),
-                    { element -> CrownTargetPicker.describe(element, context) }
-                ) { pickedIds ->
-                    smartHideUnlockedIds.clear()
-                    smartHideUnlockedIds.addAll(pickedIds)
-                    refreshButtons()
-                }
+                smartHideEnabled = enableSwitch.isChecked
+                smartHideLockedExclude = lockedExcludeSwitch.isChecked
+                smartHideUnlockedExclude = unlockedExcludeSwitch.isChecked
+                smartHideDialog?.dismiss()
+                openSmartHidePicker(false) { showSmartHideDialog() }
             }
         })
         dialogLayout.addView(unlockedButton, selectButtonParams())
@@ -753,7 +748,84 @@ class ElementController(private val controllerManager: ControllerManager, layout
             .setNegativeButton(android.R.string.cancel, null)
             .create()
         dialog.setOnShowListener { AppDialogStyler.styleAlertDialog(dialog, context) }
+        smartHideDialog = dialog
         dialog.show()
+    }
+
+    /** 智能隐藏的按键选择：列表勾选与屏幕点选共用同一个入口。 */
+    private fun openSmartHidePicker(locked: Boolean, afterApply: () -> Unit) {
+        val target = if (locked) smartHideLockedIds else smartHideUnlockedIds
+        CrownTargetPicker.show(
+            context,
+            ArrayList(elementList),
+            target.toSet(),
+            { element -> CrownTargetPicker.describe(element, context) },
+            { pickedIds ->
+                target.clear()
+                target.addAll(pickedIds)
+                afterApply()
+            },
+            { screenPick ->
+                startScreenSelection(screenPick) { picked ->
+                    target.clear()
+                    target.addAll(picked)
+                    // 屏幕选完回到列表，方便核对后按确定
+                    openSmartHidePicker(locked, afterApply)
+                }
+            }
+        )
+    }
+
+    /**
+     * 在屏幕上直接点选按键，交互与分组按键的「选择子按键」一致：点一下加入，再点一下移除。
+     * onFinished 交回最终的 id 集合，调用方负责刷新列表或重建对话框。
+     */
+    fun startScreenSelection(initialIds: Set<Long>, onFinished: (Set<Long>) -> Unit) {
+        val pages = controllerManager.superPagesController!!
+        val pageNull = pages.pageNull
+        val previousPage = pages.pageNow
+        val previousMode = getMode()
+        val selected = LinkedHashSet<Long>(initialIds)
+
+        fun paint(element: Element) {
+            val id = element.elementId
+            val chosen = id != null && selected.contains(id)
+            element.setEditColor(if (chosen) Element.EDIT_COLOR_SELECTED else Element.EDIT_COLOR_SELECT)
+            element.invalidate()
+        }
+
+        val callback = Element.ElementSelectedCallBack { element ->
+            val id = element.elementId
+            if (id != null && !selected.add(id)) {
+                selected.remove(id)
+            }
+            paint(element)
+        }
+
+        changeMode(Mode.Select)
+        for (element in elementList) {
+            element.setElementSelectedCallBack(callback)
+            paint(element)
+        }
+        pages.openNewPage(pageNull)
+        pageNull.setPageReturnListener(object : SuperPageLayout.ReturnListener {
+            override fun returnCallBack() {
+                for (element in elementList) {
+                    element.setElementSelectedCallBack(null)
+                    element.setEditColor(Element.EDIT_COLOR_EDIT)
+                    element.invalidate()
+                }
+                if (previousMode === Mode.Normal) {
+                    changeMode(Mode.Normal)
+                } else {
+                    changeMode(Mode.Edit)
+                }
+                if (previousPage !== pageNull) {
+                    pages.openNewPage(previousPage)
+                }
+                onFinished(LinkedHashSet(selected))
+            }
+        })
     }
 
     fun addElement(contentValues: ContentValues): Element {

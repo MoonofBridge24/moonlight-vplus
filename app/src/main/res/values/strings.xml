@@ -2770,4 +2770,5 @@ Tap again to replace it.</string>
     <string name="game_menu_smart_mouse_mode_summary">Uses the touchpad with the low-latency local cursor while the game captures the mouse, switches to the external mouse once it is released, and keeps watching so it switches back on the next capture.</string>
     <string name="toast_smart_mouse_mode_enabled">Smart mouse mode enabled</string>
     <string name="toast_smart_mouse_mode_disabled">Smart mouse mode disabled</string>
+    <string name="crown_select_on_screen">Select on screen</string>
 </resources>

@@ -546,20 +546,30 @@ class VisibilityToggleButton(attributesMap: Map<String, Any>,
                 context,
                 candidates,
                 if (dualPartB) schemeBIds.toSet() else targetElementIds.toSet(),
-                { element -> CrownTargetPicker.describe(element, context) }
-        ) { pickedIds ->
-            val thisIds = if (dualPartB) schemeBIds else targetElementIds
-            val otherIds = if (dualPartB) targetElementIds else schemeBIds
-            thisIds.clear()
-            thisIds.addAll(pickedIds)
-            // 同一个按键不能同时属于两套方案，否则两次按下会互相打架
-            otherIds.removeAll(pickedIds)
-            refreshLinkedElements(candidates)
-            rebuildValue()
-            save()
-            updateTargetVisibility()
-            updateTargetSummaryText()
-        }
+                { element -> CrownTargetPicker.describe(element, context) },
+                { pickedIds -> applyPickedTargets(dualPartB, pickedIds, candidates) },
+                { screenPick ->
+                    elementController.startScreenSelection(screenPick) { picked ->
+                        applyPickedTargets(dualPartB, picked, candidates)
+                        // 屏幕点选完回到列表，方便核对后按确定
+                        showTargetSelectionDialog(dualPartB)
+                    }
+                }
+        )
+    }
+
+    private fun applyPickedTargets(dualPartB: Boolean, pickedIds: Set<Long>, candidates: List<Element>) {
+        val thisIds = if (dualPartB) schemeBIds else targetElementIds
+        val otherIds = if (dualPartB) targetElementIds else schemeBIds
+        thisIds.clear()
+        thisIds.addAll(pickedIds)
+        // 同一个按键不能同时属于两套方案，否则两次按下会互相打架
+        otherIds.removeAll(pickedIds)
+        refreshLinkedElements(candidates)
+        rebuildValue()
+        save()
+        updateTargetVisibility()
+        updateTargetSummaryText()
     }
 
     private fun refreshLinkedElements(candidates: List<Element>) {

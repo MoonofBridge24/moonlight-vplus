@@ -15,12 +15,14 @@ import androidx.core.content.ContextCompat
 
 import com.limelight.R
 import com.limelight.utils.AppDialogStyler
+import com.limelight.utils.AppSwitchSpec
 import com.limelight.utils.AppSwitchStyle
 import com.limelight.utils.AppSwitchView
 
 /**
  * 「选择按键」的多选列表对话框，显隐控制按键与智能隐藏共用同一套交互：
  * 顶部一键全选 / 取消全选，下面逐项勾选，确认后回调选中的按键 ID。
+ * 也可以切到屏幕上直接点选（复用分组按键的 Select 模式），两种方式共存。
  *
  * 每一行都是「文字 + 开关」的独立行，整行可点，避免开关本体太小点不中。
  */
@@ -34,10 +36,14 @@ object CrownTargetPicker {
         candidates: List<Element>,
         selectedIds: Set<Long>,
         describe: (Element) -> String,
-        onApply: (Set<Long>) -> Unit
+        onApply: (Set<Long>) -> Unit,
+        onScreenSelect: ((Set<Long>) -> Unit)? = null
     ) {
         val density = context.resources.displayMetrics.density
         fun dp(value: Int): Int = (value * density + 0.5f).toInt()
+        // 开关只占本体高度，由行负责垂直居中；给足 48dp 高度会让轨道贴着顶部画
+        val switchHeight = dp(AppSwitchSpec.HEIGHT_DP)
+        var dialogHolder: AlertDialog? = null
 
         val switchViews = ArrayList<AppSwitchView>()
         val listContainer = LinearLayout(context)
@@ -66,7 +72,7 @@ object CrownTargetPicker {
             switchView.text = ""
             switchView.isChecked = elementId != null && selectedIds.contains(elementId)
             switchView.minimumWidth = dp(56)
-            switchView.minimumHeight = dp(48)
+            switchView.minimumHeight = switchHeight
             switchView.background = null
             // 开关只负责显示状态，点击统一交给整行处理，避免双重切换
             switchView.isClickable = false
@@ -88,7 +94,7 @@ object CrownTargetPicker {
             row.isFocusable = true
             row.addView(labelView, LinearLayout.LayoutParams(
                 0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-            row.addView(switchView, LinearLayout.LayoutParams(dp(56), dp(48)))
+            row.addView(switchView, LinearLayout.LayoutParams(dp(56), switchHeight))
             row.setOnClickListener { switchView.isChecked = !switchView.isChecked }
 
             val rowParams = LinearLayout.LayoutParams(
@@ -112,6 +118,18 @@ object CrownTargetPicker {
         }
         updateSelectAllLabel(context, selectAllButton, switchViews)
 
+        fun collectChecked(): Set<Long> {
+            val picked = LinkedHashSet<Long>()
+            for (index in candidates.indices) {
+                if (!switchViews[index].isChecked) {
+                    continue
+                }
+                val id = candidates[index].elementId ?: continue
+                picked.add(id)
+            }
+            return picked
+        }
+
         val rowsHeightDp = if (switchViews.isEmpty()) ROW_HEIGHT_DP else switchViews.size * ROW_HEIGHT_DP
         val listHeightDp = minOf(rowsHeightDp + 8, LIST_MAX_HEIGHT_DP)
 
@@ -128,25 +146,36 @@ object CrownTargetPicker {
         val buttonParams = LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
         buttonParams.bottomMargin = dp(4)
-        dialogLayout.addView(selectAllButton, buttonParams)
+        val actionsRow = LinearLayout(context)
+        actionsRow.orientation = LinearLayout.HORIZONTAL
+        actionsRow.addView(selectAllButton, LinearLayout.LayoutParams(
+            0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        val screenSelect = onScreenSelect
+        if (screenSelect != null) {
+            val screenButton = Button(context)
+            screenButton.isAllCaps = false
+            screenButton.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
+            screenButton.minimumHeight = dp(44)
+            screenButton.setPadding(dp(8), 0, dp(8), 0)
+            screenButton.text = context.getString(R.string.crown_select_on_screen)
+            screenButton.setOnClickListener {
+                // 让出屏幕给按键点选，选完由调用方决定是回到列表还是回到原对话框
+                dialogHolder?.dismiss()
+                screenSelect(collectChecked())
+            }
+            actionsRow.addView(screenButton, LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        }
+        dialogLayout.addView(actionsRow, buttonParams)
         dialogLayout.addView(scrollView)
 
         val dialog = AlertDialog.Builder(context, R.style.AppDialogStyle)
             .setTitle(R.string.crown_visibility_toggle_target_title)
             .setView(dialogLayout)
-            .setPositiveButton(android.R.string.ok) { _, _ ->
-                val picked = LinkedHashSet<Long>()
-                for (index in candidates.indices) {
-                    if (!switchViews[index].isChecked) {
-                        continue
-                    }
-                    val id = candidates[index].elementId ?: continue
-                    picked.add(id)
-                }
-                onApply(picked)
-            }
+            .setPositiveButton(android.R.string.ok) { _, _ -> onApply(collectChecked()) }
             .setNegativeButton(android.R.string.cancel, null)
             .create()
+        dialogHolder = dialog
         dialog.setOnShowListener { AppDialogStyler.styleAlertDialog(dialog, context) }
         dialog.show()
     }

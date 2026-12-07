@@ -2690,4 +2690,5 @@
     <string name="game_menu_smart_mouse_mode_summary">鼠标被游戏捕获时用触控板加低延迟本地光标，解锁后切回外接鼠标，并持续监听锁定状态以自动切回。</string>
     <string name="toast_smart_mouse_mode_enabled">已开启智能鼠标模式</string>
     <string name="toast_smart_mouse_mode_disabled">已关闭智能鼠标模式</string>
+    <string name="crown_select_on_screen">在屏幕上选择</string>
 </resources>

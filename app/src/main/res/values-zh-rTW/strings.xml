@@ -1413,4 +1413,5 @@
     <string name="game_menu_smart_mouse_mode_summary">滑鼠被遊戲擷取時使用觸控板加低延遲本機游標，解鎖後切回外接滑鼠，並持續監聽鎖定狀態自動切回。</string>
     <string name="toast_smart_mouse_mode_enabled">已開啟智慧滑鼠模式</string>
     <string name="toast_smart_mouse_mode_disabled">已關閉智慧滑鼠模式</string>
+    <string name="crown_select_on_screen">在螢幕上選擇</string>
 </resources>
