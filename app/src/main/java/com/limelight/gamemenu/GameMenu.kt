@@ -1057,6 +1057,54 @@ class GameMenu(
             getString(R.string.crown_switch_to_crown)
     }
 
+    /**
+     * 双击右上角王冠：直接打开切换配置界面，等同于「王冠功能 → 配置设置」。
+     */
+    private fun openCrownProfilesDirectly() {
+        val controllerManager = game.controllerManager ?: return
+        runCrownHeaderAction {
+            game.setcurrentBackKeyMenu(Game.BackKeyMenuMode.NO_MENU_LOCKED)
+            controllerManager.pageConfigController?.open()
+        }
+    }
+
+    /**
+     * 长按右上角王冠：直接进入编辑按钮界面，等同于「王冠功能 → 编辑模式」。
+     */
+    private fun openCrownEditModeDirectly() {
+        if (!game.isCrownFeatureEnabled) {
+            Toast.makeText(game, getString(R.string.crown_mode_normal), Toast.LENGTH_SHORT).show()
+            return
+        }
+        val controllerManager = game.controllerManager ?: return
+        val sourceDevice = device
+        runCrownHeaderAction {
+            game.toggleBackKeyMenuType()
+            game.setcurrentBackKeyMenu(Game.BackKeyMenuMode.NO_MENU)
+            controllerManager.elementController?.enterEditMode {
+                game.reopenCrownGameMenu(sourceDevice)
+            }
+            controllerManager.superPagesController?.let { superPagesController ->
+                if (superPagesController.pageNow === superPagesController.pageNull) {
+                    superPagesController.returnOperation()
+                }
+            }
+        }
+    }
+
+    /**
+     * 王冠图标上的手势动作要先收起菜单，再在窗口焦点交还后执行，
+     * 否则配置页 / 编辑模式会和菜单抢同一个输入态。
+     */
+    private fun runCrownHeaderAction(action: () -> Unit) {
+        val dialog = activeDialog
+        if (dialog != null && dialog.isShowing) {
+            gameFocusActionRunner.dismissThenRun(Runnable(dialog::dismiss), Runnable { action() })
+        } else {
+            action()
+        }
+    }
+
     private fun rebuildAndReplaceMenu() {
         activeDialog ?: return
 
@@ -1070,6 +1118,7 @@ class GameMenu(
                 options = normalOptions,
                 deviceQuickOptions = device?.getGameMenuQuickOptions().orEmpty(),
                 crownToggleText = getCrownToggleText(),
+                crownEnabled = game.isCrownFeatureEnabled,
                 isSubmenu = false,
                 pageLayout = GameMenuPageLayout.STANDARD,
                 initialFocusOptionKey = null
@@ -1120,6 +1169,9 @@ class GameMenu(
 
     private fun setCrownFeatureEnabled(enabled: Boolean) {
         game.isCrownFeatureEnabled = enabled
+        composeUiState?.let { state ->
+            state.value = state.value.copy(crownEnabled = game.isCrownFeatureEnabled)
+        }
         val message = if (game.isCrownFeatureEnabled) {
             getString(R.string.crown_mode_crown)
         } else {
@@ -1388,6 +1440,7 @@ class GameMenu(
                 superOptions = superOptions.toList(),
                 appName = getAppNameDisplay(),
                 crownToggleText = getCrownToggleText(),
+                crownEnabled = game.isCrownFeatureEnabled,
                 gameMenuOpacity = game.prefConfig.gameMenuOpacity,
                 deviceQuickOptions = device?.getGameMenuQuickOptions().orEmpty(),
                 quickActions = buildComposeQuickActions(),
@@ -1443,6 +1496,8 @@ class GameMenu(
             iconForOption = ::getIconForMenuOption,
             onBack = { navigateBack() },
             onCrownToggle = ::toggleCrownFeature,
+            onCrownProfiles = ::openCrownProfilesDirectly,
+            onCrownEditButtons = ::openCrownEditModeDirectly,
             onEditOpacity = ::showOpacityDialog,
             onOptionClick = { handleComposeOptionClick(it, dialog) },
             onTouchInteraction = ::rememberTouchNavigation,

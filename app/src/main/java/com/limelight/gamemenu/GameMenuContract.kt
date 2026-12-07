@@ -46,7 +46,9 @@ internal data class GameMenuComposeUiState(
     val pageGeneration: Int = 0,
     val pageFocusRequest: Int = 0,
     val initialFocusOptionKey: String? = null,
-    val controllerNavigationActive: Boolean = false
+    val controllerNavigationActive: Boolean = false,
+    /** 王冠功能是否开启，菜单右上角图标据此决定配色。 */
+    val crownEnabled: Boolean = false
 )
 
 internal enum class GameMenuPageLayout {
@@ -133,6 +135,10 @@ internal data class GameMenuCallbacks(
     val iconForOption: (String?) -> Int,
     val onBack: () -> Unit,
     val onCrownToggle: () -> Unit,
+    /** 双击右上角王冠：直接打开切换配置界面。 */
+    val onCrownProfiles: () -> Unit = {},
+    /** 长按右上角王冠：直接进入编辑按钮界面。 */
+    val onCrownEditButtons: () -> Unit = {},
     val onEditOpacity: (GameMenuOpacityAnchor) -> Unit,
     val onOptionClick: (GameMenu.MenuOption) -> Unit,
     val onTouchInteraction: () -> Unit = {},
