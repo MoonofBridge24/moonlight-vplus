@@ -6,6 +6,8 @@ import android.content.Context
 import android.content.SharedPreferences
 import android.content.res.ColorStateList
 import android.content.res.Resources
+import android.graphics.drawable.Drawable
+import android.graphics.drawable.GradientDrawable
 import android.os.Build
 import android.preference.PreferenceManager
 import android.os.Handler
@@ -677,10 +679,9 @@ class ElementController(private val controllerManager: ControllerManager, layout
             button.minimumHeight = dp(48)
             button.gravity = Gravity.CENTER
             button.setPadding(dp(10), dp(10), dp(10), dp(10))
-            // 默认按钮底色和被控端面板同色，不描边就看不见边界
-            button.background = ContextCompat.getDrawable(context, R.drawable.crown_outline_button_bg)
-            // 主题给 Button 带了 backgroundTint（Material 的 colorButtonNormal），
-            // 不清掉会把描边也染成浅灰，等于没有边框
+            // 描边用代码画：主题给 Button 带了 backgroundTint（colorButtonNormal），
+            // XML 里的 selector 会被整体染平，只剩下「一块没有边框的白底」
+            button.background = outlineButtonDrawable(context)
             button.backgroundTintList = null
             return button
         }
@@ -1572,6 +1573,22 @@ class ElementController(private val controllerManager: ControllerManager, layout
 
     private fun dp(value: Int): Int {
         return Math.round(value * context.resources.displayMetrics.density)
+    }
+
+    /**
+     * 描边按钮底。主题的 buttonStyle 会给 Button 带上 backgroundTint（colorButtonNormal），
+     * XML 里的 selector 描边会被整体染成一块纯色，所以这里用代码画 GradientDrawable 兜底：
+     * 代码设置的 drawable 不会被 inflate 时的 tint 覆盖，1.5dp 的描边一定能画出来。
+     */
+    private fun outlineButtonDrawable(context: Context): Drawable {
+        val density = context.resources.displayMetrics.density
+        val drawable = GradientDrawable()
+        drawable.shape = GradientDrawable.RECTANGLE
+        drawable.setColor(ContextCompat.getColor(context, R.color.crown_input_background))
+        drawable.cornerRadius = context.resources.getDimension(R.dimen.corner_radius_small)
+        drawable.setStroke(Math.max(2, Math.round(1.5f * density)),
+                ContextCompat.getColor(context, R.color.ui_shell_outline_strong))
+        return drawable
     }
 
     private fun applyCrownDetailStyle(view: View) {

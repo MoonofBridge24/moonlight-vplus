@@ -13,7 +13,6 @@ import android.widget.ScrollView
 import android.widget.TextView
 
 import androidx.core.content.ContextCompat
-import androidx.core.widget.NestedScrollView
 
 import com.limelight.R
 import com.limelight.utils.AppDialogStyler
@@ -155,31 +154,45 @@ object CrownTargetPicker {
         scrollView.layoutParams = LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, dp(listHeightDp))
 
-        // 列表高度上限取「对话框内容区实际可视高度 - 列表上方的全选行等占位」，而不是写死 328dp：
-        // 写死时小屏/横屏下外层会把列表底部裁掉一截，内部滚到底也永远露不出最后一行
-        fun viewportListHeight(): Int {
-            // 对话框内容区可能是 ScrollView，也可能是 AppCompat 的 NestedScrollView，往上找一个
-            var ancestor = dialogLayout.parent
-            var usable = 0
-            while (ancestor != null) {
-                if ((ancestor is ScrollView || ancestor is NestedScrollView) && (ancestor as View).height > 0) {
-                    usable = (ancestor as View).height
-                    break
-                }
-                ancestor = ancestor.parent
+        // 列表高度上限按「窗口里真正能用的那段」算：列表顶边到对话框按钮栏上沿。
+        // 只按内容区高度算不够——整张对话框比屏幕高时内容区会被屏幕边界裁掉，
+        // 列表最后一行就压在确定/取消栏后面，内部滚到底也永远露不全
+        var windowListCap = 0
+
+        fun availableListHeight(): Int =
+            if (windowListCap > 0) windowListCap else dp(LIST_MAX_HEIGHT_DP)
+
+        fun measureWindowListCap(dlg: AlertDialog) {
+            val decorView = dlg.window?.decorView ?: return
+            val listLocation = IntArray(2)
+            scrollView.getLocationInWindow(listLocation)
+            if (listLocation[1] <= 0) {
+                return
             }
-            val available = usable - scrollView.top
-            if (available <= 0) {
-                return dp(LIST_MAX_HEIGHT_DP)
+            val bottom: Int
+            // 这里是 android.app.AlertDialog，按钮栏用的是框架的 buttonPanel
+            val buttonPanel = dlg.findViewById<View>(android.R.id.buttonPanel)
+            if (buttonPanel != null) {
+                val panelLocation = IntArray(2)
+                buttonPanel.getLocationInWindow(panelLocation)
+                bottom = panelLocation[1]
+            } else {
+                val decorLocation = IntArray(2)
+                decorView.getLocationInWindow(decorLocation)
+                bottom = decorLocation[1] + decorView.height
             }
-            return minOf(available, dp(LIST_MAX_HEIGHT_DP))
+            // 按钮栏上沿再留 6dp，别贴在一起
+            val available = bottom - listLocation[1] - dp(6)
+            if (available > 0) {
+                windowListCap = minOf(available, dp(LIST_MAX_HEIGHT_DP))
+            }
         }
 
         fun fitListHeight(contentHeight: Int) {
             if (contentHeight <= 0) {
                 return
             }
-            val target = minOf(contentHeight, viewportListHeight())
+            val target = minOf(contentHeight, availableListHeight())
             // 差 2dp 以内就不动，免得内容高度和可视高度互相牵制时来回抖
             if (Math.abs(scrollView.layoutParams.height - target) <= dp(2)) {
                 return
@@ -270,8 +283,11 @@ object CrownTargetPicker {
         dialogHolder = dialog
         dialog.setOnShowListener { AppDialogStyler.styleAlertDialog(dialog, context) }
         dialog.show()
-        // 弹窗完成布局后才知道内容区真实可视高度，这时再按实际值夹一次列表高度
-        dialogLayout.post { fitListHeight(listContainer.height) }
+        // 弹窗完成布局后才知道窗口里真正可用的高度，先量出上限再按内容高度夹一次
+        dialogLayout.post {
+            measureWindowListCap(dialog)
+            fitListHeight(listContainer.height)
+        }
     }
 
     private fun updateSelectAllLabel(

@@ -23,15 +23,21 @@
 
             <include layout="@layout/crown_inspector_preview" />
 
-            <!-- 摇杆与隐藏摇杆一键互转 -->
-            <Button
-                android:id="@+id/page_invisible_digital_stick_switch"
+            <!-- 摇杆与隐藏摇杆一键互转：描边交给外层容器画（Button 的 background 会被主题 tint 染平） -->
+            <FrameLayout
                 android:layout_width="match_parent"
                 android:layout_height="46dp"
                 android:layout_marginBottom="10dp"
-                android:background="@drawable/crown_outline_button_bg"
-                android:backgroundTint="@null"
-                android:textSize="13sp"/>
+                android:background="@drawable/crown_outline_button_bg">
+
+                <Button
+                    android:id="@+id/page_invisible_digital_stick_switch"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:background="@null"
+                    android:gravity="center"
+                    android:textSize="13sp" />
+            </FrameLayout>
 
             <!-- 🎮 方向键设置 -->
             <LinearLayout

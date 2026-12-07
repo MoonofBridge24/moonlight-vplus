@@ -1,15 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  描边按钮底：皇冠面板底色 #FCFFFFFF 和默认按钮底色几乎一样，
-  只有 1dp、15% 黑（ui_shell_outline）的描边在这块白底上基本看不见，
-  所以这里填 crown_input_background、描边换成 ui_shell_outline_strong（24% 黑），
-  按下/聚焦时用强调色描边，边框和同层级的分区卡片区分得开。
+  描边按钮底。注意这是给「容器」用的底，不是给 Button 用的：
+  <Button> 会被主题的 buttonStyle 带上 backgroundTint（?attr/colorButtonNormal），
+  自定义 selector 的描边会被整体染平成一块纯色，看上去就是「白底没边框」。
+  所以按钮本身 background 置空，边框由外层 FrameLayout / LinearLayout 画。
+  描边用 1.5dp 的 ui_shell_outline_strong（24% 黑），比分区卡片的 1dp/15% 明显一档。
 -->
 <selector xmlns:android="http://schemas.android.com/apk/res/android">
     <item android:state_pressed="true">
         <shape android:shape="rectangle">
             <solid android:color="@color/crown_button_focused" />
-            <stroke android:width="1dp" android:color="?attr/appAccent" />
+            <stroke android:width="1.5dp" android:color="?attr/appAccent" />
             <corners android:radius="@dimen/corner_radius_small" />
         </shape>
     </item>
@@ -23,7 +24,7 @@
     <item>
         <shape android:shape="rectangle">
             <solid android:color="@color/crown_input_background" />
-            <stroke android:width="1dp" android:color="@color/ui_shell_outline_strong" />
+            <stroke android:width="1.5dp" android:color="@color/ui_shell_outline_strong" />
             <corners android:radius="@dimen/corner_radius_small" />
         </shape>
     </item>
