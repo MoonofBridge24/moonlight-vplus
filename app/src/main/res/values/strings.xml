@@ -1840,6 +1840,9 @@ Tap again to replace it.</string>
     <string name="page_config_profile_hint">Choose a profile for this stream</string>
     <string name="crown_profile_name_title">Profile Name</string>
     <string name="crown_profile_name_error">Profile name must be 1-10 characters</string>
+    <string name="crown_profile_copy_title">Copy current profile</string>
+    <string name="crown_profile_copy_suffix">copy</string>
+    <string name="crown_profile_copied">Copied to “%1$s” and switched to it.</string>
     <string name="layout_page_config_text_9eba2">Current Profile</string>
     <string name="layout_page_config_text_83a23">Touch Input</string>
     <string name="layout_page_config_text_f4b7c">Touchpad</string>

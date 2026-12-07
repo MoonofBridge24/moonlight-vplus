@@ -19,6 +19,7 @@ import com.limelight.binding.input.advance_setting.DirectConfigTransfer
 import com.limelight.binding.input.advance_setting.ai.CrownAiProfileMemory
 import com.limelight.binding.input.advance_setting.config.PageConfigController
 import com.limelight.binding.input.advance_setting.element.Element
+import com.limelight.binding.input.advance_setting.element.SmartHideSettings
 import com.limelight.utils.ConfigurationSyncScheduler
 import com.limelight.utils.MathUtils
 import java.lang.reflect.Type
@@ -281,6 +282,32 @@ class SuperConfigDatabaseHelper(context: Context?) :
         return if (committed) id else null
     }
 
+    /**
+     * 整体复制一个王冠配置：新建配置记录并按新 ID 复制全部按键，组/轮盘/可见性切换的引用同步修正，
+     * 该配置的智能隐藏设置也一并复制（按键 ID 映射到新配置）。返回新配置 ID，失败返回 null。
+     */
+    fun duplicateConfig(configId: Long, name: String): Long? {
+        val trimmed = name.trim()
+        if (trimmed.isEmpty()) return null
+        val args = arrayOf(configId.toString())
+        val settings = readableDataBase.query("config", null, "config_id = ?", args, null, null, null)
+            .use { cursor -> if (cursor.moveToFirst()) cursor.readContentValues() else null } ?: return null
+        val elements = readableDataBase.query("element", null, "config_id = ?", args, null, null, null)
+            .use { cursor ->
+                buildList { while (cursor.moveToNext()) add(cursor.readContentValues()) }
+            }
+        settings.put(PageConfigController.COLUMN_STRING_CONFIG_NAME, trimmed)
+        var newConfigId: Long? = null
+        val committed = writeConfigTransaction {
+            val created = insertNewConfig(settings)
+            val copies = Array(elements.size) { index -> ContentValues(elements[index]) }
+            val idMapping = insertImportedElements(created, copies)
+            SmartHideSettings(appContext).copy(configId, created, idMapping)
+            newConfigId = created
+        }
+        return if (committed) newConfigId else null
+    }
+
     // Allocate the logical ID under the same write transaction as the insert.
     private fun insertNewConfig(values: ContentValues): Long {
         val existingIds = queryAllConfigIds().toSet()
@@ -452,20 +479,24 @@ class SuperConfigDatabaseHelper(context: Context?) :
         return true
     }
 
-    private fun insertImportedElements(configId: Long, elements: Array<ContentValues>) {
+    private fun insertImportedElements(configId: Long, elements: Array<ContentValues>): Map<Long, Long> {
         val oldIdToObject = elements.filter { it.containsKey(Element.COLUMN_LONG_ELEMENT_ID) }
             .associateBy { it.getAsLong(Element.COLUMN_LONG_ELEMENT_ID) }
+        val idMapping = HashMap<Long, Long>(oldIdToObject.size)
         val existingElementIds = queryAllElementIds(configId).toHashSet()
         var nextElementId = System.currentTimeMillis()
         for (element in elements) {
+            val oldElementId = element.getAsLong(Element.COLUMN_LONG_ELEMENT_ID)
             while (nextElementId in existingElementIds) nextElementId = incrementImportId(nextElementId)
             element.put(Element.COLUMN_LONG_ELEMENT_ID, nextElementId)
+            if (oldElementId != null) idMapping[oldElementId] = nextElementId
             existingElementIds.add(nextElementId)
             nextElementId = incrementImportId(nextElementId)
             element.put(Element.COLUMN_LONG_CONFIG_ID, configId)
             writableDataBase.insertOrThrow("element", null, element)
         }
         remapElementReferences(configId, elements, oldIdToObject)
+        return idMapping
     }
 
     private fun incrementImportId(value: Long): Long {

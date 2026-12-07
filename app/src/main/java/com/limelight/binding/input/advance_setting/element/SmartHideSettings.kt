@@ -63,6 +63,18 @@ class SmartHideSettings(context: Context) {
         preferences.edit().putString(key(configId), json.toString()).apply()
     }
 
+    /** 复制配置时同步复制智能隐藏设置，列表里的按键 ID 按复制后的新 ID 重定向。 */
+    fun copy(fromConfigId: Long, toConfigId: Long, idMapping: Map<Long, Long>) {
+        val state = load(fromConfigId)
+        save(
+                toConfigId,
+                state.copy(
+                        lockedIds = state.lockedIds.mapNotNull { idMapping[it] },
+                        unlockedIds = state.unlockedIds.mapNotNull { idMapping[it] }
+                )
+        )
+    }
+
     private fun readIds(json: JsonObject, key: String): List<Long> {
         val array = json.getAsJsonArray(key) ?: return emptyList()
         val ids = ArrayList<Long>(array.size())

@@ -66,6 +66,10 @@ class PageConfigController(private val controllerManager: ControllerManager, pri
         pageConfig.findViewById<View>(R.id.rename_config_button).setOnClickListener {
             if (currentConfigId != 0L) openProfileNameDialog(currentConfigId)
         }
+        //整体复制当前配置，方便改名继续修改或留作备份
+        pageConfig.findViewById<View>(R.id.copy_config_button).setOnClickListener {
+            if (currentConfigId != 0L) openProfileNameDialog(duplicateFrom = currentConfigId)
+        }
         //删除布局按钮
         pageConfig.findViewById<View>(R.id.delete_config_button).setOnClickListener(object : View.OnClickListener {
             override fun onClick(v: View) {
@@ -528,13 +532,16 @@ class PageConfigController(private val controllerManager: ControllerManager, pri
             .queryAllElementIds(currentConfigId).size
     }
 
-    private fun openProfileNameDialog(renameId: Long? = null) {
+    private fun openProfileNameDialog(renameId: Long? = null, duplicateFrom: Long? = null) {
         val builder = AlertDialog.Builder(context, R.style.AppDialogStyle)
         val content = LayoutInflater.from(builder.context).inflate(R.layout.dialog_crown_profile_name, null)
         val input = content.findViewById<EditText>(R.id.window_edittext)
         val error = content.findViewById<TextView>(R.id.crown_profile_name_error)
         if (renameId != null) {
             input.setText(getCurrentConfigName())
+            input.selectAll()
+        } else if (duplicateFrom != null) {
+            input.setText(defaultCopyName(getCurrentConfigName()))
             input.selectAll()
         }
         val dialog = builder.setTitle(getCrownDialogTitle(R.string.crown_profile_name_title))
@@ -551,6 +558,23 @@ class PageConfigController(private val controllerManager: ControllerManager, pri
                 if (name.isBlank() || !name.matches(PROFILE_NAME_PATTERN)) {
                     error.setText(R.string.crown_profile_name_error)
                     error.visibility = View.VISIBLE
+                    return@setOnClickListener
+                }
+                if (duplicateFrom != null) {
+                    val newId = controllerManager.superConfigDatabaseHelper!!.duplicateConfig(duplicateFrom, name)
+                    if (newId == null) {
+                        error.setText(R.string.config_save_failed)
+                        error.visibility = View.VISIBLE
+                        return@setOnClickListener
+                    }
+                    confirm.isEnabled = false
+                    //复制完直接切到新配置，省得再手动切换一次
+                    preferences.edit().putLong(CURRENT_CONFIG_KEY, newId).apply()
+                    sessionConfigId = null
+                    Toast.makeText(context, context.getString(R.string.crown_profile_copied, name),
+                        Toast.LENGTH_SHORT).show()
+                    dialog.dismiss()
+                    initConfig()
                     return@setOnClickListener
                 }
                 if (!saveProfileName(name, renameId)) {
@@ -572,6 +596,13 @@ class PageConfigController(private val controllerManager: ControllerManager, pri
         }
         AppDialogStyler.installDismissKeys(dialog)
         (context as Game).showCrownInputDialog(dialog)
+    }
+
+    /** 默认的副本名字：「原名 副本」，超过 10 字上限时截断原名。 */
+    private fun defaultCopyName(source: String): String {
+        val suffix = " " + context.getString(R.string.crown_profile_copy_suffix)
+        val room = (10 - suffix.length).coerceAtLeast(1)
+        return source.take(room) + suffix
     }
 
     private fun saveProfileName(name: String, renameId: Long?): Boolean {

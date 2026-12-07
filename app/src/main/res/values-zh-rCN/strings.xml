@@ -1488,6 +1488,9 @@
     <string name="page_config_profile_hint">为本次串流选择一个配置</string>
     <string name="crown_profile_name_title">档案名称</string>
     <string name="crown_profile_name_error">档案名称需为 1-10 个字符</string>
+    <string name="crown_profile_copy_title">复制当前配置</string>
+    <string name="crown_profile_copy_suffix">副本</string>
+    <string name="crown_profile_copied">已复制为“%1$s”，并切换到该配置。</string>
     <string name="layout_page_config_text_9eba2">当前档案</string>
     <string name="layout_page_config_text_83a23">触控输入</string>
     <string name="layout_page_config_text_f4b7c">触控板</string>
