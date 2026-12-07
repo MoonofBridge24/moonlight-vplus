@@ -2669,7 +2669,7 @@
     <string name="crown_smart_hide_part_locked_include">锁定时隐藏 %1$d 个按键</string>
     <string name="crown_smart_hide_part_locked_exclude">锁定时隐藏其余按键（排除 %1$d 个）</string>
     <string name="crown_smart_hide_summary_no_target">尚未选择按键</string>
-    <string name="crown_smart_hide_hint">光标可见 = 鼠标解锁，光标不可见 = 锁定。两张列表互斥：「鼠标解锁时隐藏」里的按键解锁时隐藏、锁定时显示；「鼠标解锁时显示」里的按键解锁时显示、锁定时隐藏；两张都不选的按键不参与智能隐藏。选按键面板右上角可切包含 / 排除：包含 = 只作用于列表内的按键，排除 = 只作用于列表外的按键。</string>
+    <string name="crown_smart_hide_hint">光标可见 = 鼠标解锁，光标不可见 = 锁定。两张列表互斥：「鼠标解锁时隐藏」里的按键解锁时隐藏、锁定时显示；「鼠标解锁时显示」里的按键解锁时显示、锁定时隐藏；两张都不选的按键不参与智能隐藏。包含列表为空时不生效，排除列表为空时作用于其余所有按键。选按键面板右上角可切包含 / 排除：包含 = 只作用于列表内的按键，排除 = 只作用于列表外的按键。</string>
     <string name="crown_smart_hide_summary_disabled">未启用</string>
     <string name="crown_visibility_toggle_size">大小</string>
     <string name="crown_smart_hide_mouse_locked">鼠标：已锁定（控制视角）</string>

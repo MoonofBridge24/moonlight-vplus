@@ -529,17 +529,14 @@ class ElementController(private val controllerManager: ControllerManager, layout
         otherList: List<Long>,
         elementId: Long
     ): Boolean? {
-        // 一张空列表不生效，避免「包含列表为空 = 隐藏全部」这种灾难
-        if (list.isEmpty()) {
-            return null
-        }
         val inList = list.contains(elementId)
-        return if (exclude) {
-            // 排除列表只对「另一张列表也不管」的按键生效，免得两张列表互相抢
-            if (inList || otherList.contains(elementId)) null else true
-        } else {
-            if (inList) true else null
+        if (!exclude) {
+            // 包含列表为空 = 一个按键都没选，这张列表自然不生效
+            return if (inList) true else null
         }
+        // 排除列表为空 = 谁都不排除，于是这张列表管到其余所有按键；
+        // 另一张列表里的按键仍归那张列表，避免两张列表抢同一个键
+        if (inList || otherList.contains(elementId)) null else true
     }
 
     /** 当前鼠标状态下这个按键该不该藏：true = 藏，null = 不参与智能隐藏。 */
@@ -596,13 +593,14 @@ class ElementController(private val controllerManager: ControllerManager, layout
             return context.getString(R.string.crown_smart_hide_summary_disabled)
         }
         val parts = ArrayList<String>()
-        if (smartHideHideWhenUnlockedIds.isNotEmpty()) {
+        // 排除列表即使一个都没勾也在起作用（作用于其余所有按键），摘要里要如实体现
+        if (smartHideHideWhenUnlockedIds.isNotEmpty() || smartHideHideWhenUnlockedExclude) {
             parts.add(context.getString(
                     if (smartHideHideWhenUnlockedExclude) R.string.crown_smart_hide_part_unlocked_exclude
                     else R.string.crown_smart_hide_part_unlocked_include,
                     smartHideHideWhenUnlockedIds.size))
         }
-        if (smartHideHideWhenLockedIds.isNotEmpty()) {
+        if (smartHideHideWhenLockedIds.isNotEmpty() || smartHideHideWhenLockedExclude) {
             parts.add(context.getString(
                     if (smartHideHideWhenLockedExclude) R.string.crown_smart_hide_part_locked_exclude
                     else R.string.crown_smart_hide_part_locked_include,
