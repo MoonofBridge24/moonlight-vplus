@@ -91,12 +91,14 @@ class ElementController(private val controllerManager: ControllerManager, layout
     // 拖动编辑开关变量
     private var dragEditEnabled = true
 
-    // 智能隐藏：按被控端鼠标锁定状态在两组按键之间切换
-    // 锁定（控制视角）→ 显示 lockedIds、隐藏 unlockedIds；解锁（打开背包等）→ 反过来
+    // 智能隐藏：按被控端鼠标锁定状态决定按键显隐
+    // 每组各自可选包含列表（列表里的显示、其余隐藏）或排除列表（列表里的隐藏、其余显示）
     private val smartHideSettings = SmartHideSettings(context)
     private var smartHideEnabled = false
     private val smartHideLockedIds = ArrayList<Long>()
     private val smartHideUnlockedIds = ArrayList<Long>()
+    private var smartHideLockedExclude = false
+    private var smartHideUnlockedExclude = false
     private val smartHiddenElementIds = HashSet<Long>()
     private var hostCursorVisible: Boolean? = null
 
@@ -499,6 +501,8 @@ class ElementController(private val controllerManager: ControllerManager, layout
         smartHideLockedIds.addAll(state.lockedIds)
         smartHideUnlockedIds.clear()
         smartHideUnlockedIds.addAll(state.unlockedIds)
+        smartHideLockedExclude = state.lockedExclude
+        smartHideUnlockedExclude = state.unlockedExclude
         smartHiddenElementIds.clear()
         applySmartHide()
         updateSmartHideSummary()
@@ -508,23 +512,25 @@ class ElementController(private val controllerManager: ControllerManager, layout
         smartHideSettings.save(currentConfigId, SmartHideSettings.State(
             enabled = smartHideEnabled,
             lockedIds = ArrayList(smartHideLockedIds),
-            unlockedIds = ArrayList(smartHideUnlockedIds)))
+            unlockedIds = ArrayList(smartHideUnlockedIds),
+            lockedExclude = smartHideLockedExclude,
+            unlockedExclude = smartHideUnlockedExclude))
     }
 
     /**
-     * 目标按键在当前鼠标状态下该不该显示：true = 显示，false = 隐藏，null = 不在任何一组里、不干预。
+     * 目标按键在当前鼠标状态下该不该显示：true = 显示，false = 隐藏，
+     * null = 当前状态那一组没有配置按键、不干预。
      */
     private fun desiredSmartHideVisibility(elementId: Long, locked: Boolean): Boolean? {
-        val inLockedList = smartHideLockedIds.contains(elementId)
-        val inUnlockedList = smartHideUnlockedIds.contains(elementId)
-        if (!inLockedList && !inUnlockedList) {
+        val ids = if (locked) smartHideLockedIds else smartHideUnlockedIds
+        // 该组一个按键都没选：整组不生效，避免「包含列表为空 = 隐藏全部」这种灾难
+        if (ids.isEmpty()) {
             return null
         }
-        // 两组都被勾选时按「显示」处理，免得按键在两个状态下都消失
-        if (inLockedList && inUnlockedList) {
-            return true
-        }
-        return if (locked) inLockedList else inUnlockedList
+        val exclude = if (locked) smartHideLockedExclude else smartHideUnlockedExclude
+        val inList = ids.contains(elementId)
+        // 包含列表：列表里的显示、其余隐藏；排除列表：列表里的隐藏、其余显示
+        return if (exclude) !inList else inList
     }
 
     private fun isHiddenByVisibilityToggle(element: Element): Boolean {
@@ -565,14 +571,20 @@ class ElementController(private val controllerManager: ControllerManager, layout
         if (!smartHideEnabled) {
             return context.getString(R.string.crown_smart_hide_summary_disabled)
         }
-        val switchText = context.getString(R.string.crown_smart_hide_summary_switch,
-                smartHideLockedIds.size, smartHideUnlockedIds.size)
+        val lockedText = context.getString(
+                if (smartHideLockedExclude) R.string.crown_smart_hide_part_locked_exclude
+                else R.string.crown_smart_hide_part_locked_include,
+                smartHideLockedIds.size)
+        val unlockedText = context.getString(
+                if (smartHideUnlockedExclude) R.string.crown_smart_hide_part_unlocked_exclude
+                else R.string.crown_smart_hide_part_unlocked_include,
+                smartHideUnlockedIds.size)
         val stateText = when {
             hostCursorVisible == false -> context.getString(R.string.crown_smart_hide_mouse_locked)
             hostCursorVisible == true -> context.getString(R.string.crown_smart_hide_mouse_unlocked)
             else -> context.getString(R.string.crown_smart_hide_mouse_no_signal)
         }
-        return "$switchText ｜ $stateText"
+        return "$lockedText ｜ $unlockedText ｜ $stateText"
     }
 
     private fun showSmartHideDialog() {
@@ -636,12 +648,61 @@ class ElementController(private val controllerManager: ControllerManager, layout
             params.bottomMargin = dp(6)
             return params
         }
-        val refreshButtons = {
-            lockedButton.text = context.getString(
-                R.string.crown_smart_hide_select_locked, smartHideLockedIds.size)
-            unlockedButton.text = context.getString(
-                R.string.crown_smart_hide_select_unlocked, smartHideUnlockedIds.size)
+        fun makeExcludeRow(label: String, switchView: AppSwitchView, checked: Boolean): LinearLayout {
+            switchView.text = ""
+            switchView.isChecked = checked
+            switchView.minimumWidth = dp(56)
+            switchView.minimumHeight = dp(44)
+            switchView.background = null
+            // 开关只显示状态，点击交给整行
+            switchView.isClickable = false
+            switchView.isFocusable = false
+            AppSwitchStyle.apply(switchView)
+
+            val labelView = TextView(context)
+            labelView.text = label
+            labelView.textSize = 13f
+            labelView.setTextColor(ContextCompat.getColor(context, R.color.app_dialog_text_secondary))
+            labelView.setPadding(dp(4), dp(6), dp(8), dp(6))
+
+            val row = LinearLayout(context)
+            row.orientation = LinearLayout.HORIZONTAL
+            row.gravity = Gravity.CENTER_VERTICAL
+            row.minimumHeight = dp(44)
+            row.isClickable = true
+            row.isFocusable = true
+            row.addView(labelView, LinearLayout.LayoutParams(
+                    0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+            row.addView(switchView, LinearLayout.LayoutParams(dp(56), dp(44)))
+            row.setOnClickListener(object : View.OnClickListener {
+                override fun onClick(v: View) {
+                    switchView.isChecked = !switchView.isChecked
+                }
+            })
+            return row
         }
+
+        val lockedExcludeSwitch = AppSwitchView(context)
+        val unlockedExcludeSwitch = AppSwitchView(context)
+        val lockedExcludeRow = makeExcludeRow(
+                context.getString(R.string.crown_smart_hide_exclude_locked),
+                lockedExcludeSwitch, smartHideLockedExclude)
+        val unlockedExcludeRow = makeExcludeRow(
+                context.getString(R.string.crown_smart_hide_exclude_unlocked),
+                unlockedExcludeSwitch, smartHideUnlockedExclude)
+
+        fun refreshButtons() {
+            lockedButton.text = context.getString(
+                if (lockedExcludeSwitch.isChecked) R.string.crown_smart_hide_hide_locked
+                else R.string.crown_smart_hide_select_locked,
+                smartHideLockedIds.size)
+            unlockedButton.text = context.getString(
+                if (unlockedExcludeSwitch.isChecked) R.string.crown_smart_hide_hide_unlocked
+                else R.string.crown_smart_hide_select_unlocked,
+                smartHideUnlockedIds.size)
+        }
+        lockedExcludeSwitch.setOnCheckedChangeListener { _, _ -> refreshButtons() }
+        unlockedExcludeSwitch.setOnCheckedChangeListener { _, _ -> refreshButtons() }
 
         lockedButton.setOnClickListener(object : View.OnClickListener {
             override fun onClick(v: View) {
@@ -653,13 +714,12 @@ class ElementController(private val controllerManager: ControllerManager, layout
                 ) { pickedIds ->
                     smartHideLockedIds.clear()
                     smartHideLockedIds.addAll(pickedIds)
-                    // 一个按键只归一组，免得两组互抢
-                    smartHideUnlockedIds.removeAll(pickedIds)
                     refreshButtons()
                 }
             }
         })
         dialogLayout.addView(lockedButton, selectButtonParams())
+        dialogLayout.addView(lockedExcludeRow, selectButtonParams())
 
         unlockedButton.setOnClickListener(object : View.OnClickListener {
             override fun onClick(v: View) {
@@ -671,12 +731,12 @@ class ElementController(private val controllerManager: ControllerManager, layout
                 ) { pickedIds ->
                     smartHideUnlockedIds.clear()
                     smartHideUnlockedIds.addAll(pickedIds)
-                    smartHideLockedIds.removeAll(pickedIds)
                     refreshButtons()
                 }
             }
         })
         dialogLayout.addView(unlockedButton, selectButtonParams())
+        dialogLayout.addView(unlockedExcludeRow, selectButtonParams())
         refreshButtons()
 
         val dialog = AlertDialog.Builder(context, R.style.AppDialogStyle)
@@ -684,6 +744,8 @@ class ElementController(private val controllerManager: ControllerManager, layout
             .setView(dialogLayout)
             .setPositiveButton(android.R.string.ok) { _, _ ->
                 smartHideEnabled = enableSwitch.isChecked
+                smartHideLockedExclude = lockedExcludeSwitch.isChecked
+                smartHideUnlockedExclude = unlockedExcludeSwitch.isChecked
                 saveSmartHideSettings()
                 applySmartHide()
                 updateSmartHideSummary()

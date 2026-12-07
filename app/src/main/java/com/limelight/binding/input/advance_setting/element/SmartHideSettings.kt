@@ -19,10 +19,14 @@ class SmartHideSettings(context: Context) {
 
     data class State(
         val enabled: Boolean = false,
-        /** 鼠标锁定视角（游戏中控制视角）时显示的按键 */
+        /** 鼠标锁定视角（游戏中控制视角）时列表里的按键 */
         val lockedIds: List<Long> = emptyList(),
-        /** 鼠标解锁（游戏中打开背包等）时显示的按键 */
-        val unlockedIds: List<Long> = emptyList()
+        /** 鼠标解锁（游戏中打开背包等）时列表里的按键 */
+        val unlockedIds: List<Long> = emptyList(),
+        /** 锁定组是否按排除列表解释：true = 列表里的隐藏、其余显示 */
+        val lockedExclude: Boolean = false,
+        /** 解锁组是否按排除列表解释：true = 列表里的隐藏、其余显示 */
+        val unlockedExclude: Boolean = false
     )
 
     private val preferences =
@@ -38,7 +42,11 @@ class SmartHideSettings(context: Context) {
             State(
                     enabled = json.get(KEY_ENABLED)?.takeIf { it.isJsonPrimitive }?.asBoolean ?: false,
                     lockedIds = lockedIds,
-                    unlockedIds = readIds(json, KEY_UNLOCKED_IDS)
+                    unlockedIds = readIds(json, KEY_UNLOCKED_IDS),
+                    lockedExclude = json.get(KEY_LOCKED_EXCLUDE)
+                            ?.takeIf { it.isJsonPrimitive }?.asBoolean ?: false,
+                    unlockedExclude = json.get(KEY_UNLOCKED_EXCLUDE)
+                            ?.takeIf { it.isJsonPrimitive }?.asBoolean ?: false
             )
         } catch (e: Exception) {
             State()
@@ -50,6 +58,8 @@ class SmartHideSettings(context: Context) {
         json.addProperty(KEY_ENABLED, state.enabled)
         json.add(KEY_LOCKED_IDS, toArray(state.lockedIds))
         json.add(KEY_UNLOCKED_IDS, toArray(state.unlockedIds))
+        json.addProperty(KEY_LOCKED_EXCLUDE, state.lockedExclude)
+        json.addProperty(KEY_UNLOCKED_EXCLUDE, state.unlockedExclude)
         preferences.edit().putString(key(configId), json.toString()).apply()
     }
 
@@ -81,6 +91,8 @@ class SmartHideSettings(context: Context) {
         const val KEY_ENABLED = "enabled"
         const val KEY_LOCKED_IDS = "lockedIds"
         const val KEY_UNLOCKED_IDS = "unlockedIds"
+        const val KEY_LOCKED_EXCLUDE = "lockedExclude"
+        const val KEY_UNLOCKED_EXCLUDE = "unlockedExclude"
         const val KEY_LEGACY_TARGET_IDS = "targetIds"
         const val ID_SENTINEL = -1L
     }

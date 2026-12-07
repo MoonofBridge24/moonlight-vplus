@@ -509,6 +509,10 @@ class VisibilityToggleButton(attributesMap: Map<String, Any>,
         return context.getString(R.string.crown_visibility_toggle_title)
     }
 
+    override fun getCrownDisplayName(): String {
+        return text?.trim().orEmpty()
+    }
+
     /** element_value 重新序列化 */
     private fun rebuildValue() {
         val builder = StringBuilder(ID_SENTINEL)

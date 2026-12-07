@@ -162,14 +162,16 @@ object CrownTargetPicker {
             else R.string.crown_visibility_toggle_select_all)
     }
 
-    /** 统一的目标按键名称：类型标题 + ID 后四位，便于区分同类按键。 */
+    /** 统一的目标按键名称：自定义名称（若有）排最前，然后类型标题 + ID 后四位。 */
     fun describe(element: Element, context: Context): String {
         val title = element.getCrownInspectorTitle()
-        val name = if (title.isEmpty()) {
+        val typeName = if (title.isEmpty()) {
             context.getString(R.string.crown_visibility_toggle_unknown_element)
         } else {
             title
         }
+        val customName = element.getCrownDisplayName()
+        val name = if (customName.isEmpty()) typeName else "$customName · $typeName"
         val id = element.elementId
         return if (id == null) name else "$name #${id.toString().takeLast(4)}"
     }

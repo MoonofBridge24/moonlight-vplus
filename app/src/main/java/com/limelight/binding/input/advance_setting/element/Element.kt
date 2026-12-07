@@ -432,6 +432,11 @@ abstract class Element(attributesMap: Map<String, Any>, elementController: Eleme
         return ""
     }
 
+    /** 按键上显示的名称（用户自定义的文字），未设置时为空串。 */
+    open fun getCrownDisplayName(): String {
+        return ""
+    }
+
     abstract fun updatePage()
 
     abstract fun save()

@@ -2741,9 +2741,17 @@ Tap again to replace it.</string>
     <string name="crown_smart_hide_summary_include">Include list: %1$d button(s) hidden while the cursor is unlocked</string>
     <string name="crown_smart_hide_summary_exclude">Exclude list: %1$d button(s) hidden while the cursor is unlocked</string>
     <string name="crown_visibility_toggle_size">Size</string>
-    <string name="crown_smart_hide_hint">The first list shows while the mouse is locked (camera control) and hides once it is unlocked; the second list does the opposite. Buttons in neither list stay as they are.</string>
+    <string name="crown_smart_hide_hint">Each group can be an include list (only the listed buttons show, everything else hides) or an exclude list (only the listed buttons hide, everything else shows). An empty group does nothing.</string>
     <string name="crown_smart_hide_select_locked">Shown while locked (%1$d)</string>
     <string name="crown_smart_hide_select_unlocked">Shown while unlocked (%1$d)</string>
+    <string name="crown_smart_hide_hide_locked">Hidden while locked (%1$d)</string>
+    <string name="crown_smart_hide_hide_unlocked">Hidden while unlocked (%1$d)</string>
+    <string name="crown_smart_hide_exclude_locked">Exclude list when locked</string>
+    <string name="crown_smart_hide_exclude_unlocked">Exclude list when unlocked</string>
+    <string name="crown_smart_hide_part_locked_include">Locked: %1$d shown</string>
+    <string name="crown_smart_hide_part_locked_exclude">Locked: %1$d hidden</string>
+    <string name="crown_smart_hide_part_unlocked_include">Unlocked: %1$d shown</string>
+    <string name="crown_smart_hide_part_unlocked_exclude">Unlocked: %1$d hidden</string>
     <string name="crown_smart_hide_summary_switch">Locked: %1$d shown · Unlocked: %2$d shown</string>
 
     <string name="crown_smart_hide_mouse_locked">Mouse: locked (camera control)</string>

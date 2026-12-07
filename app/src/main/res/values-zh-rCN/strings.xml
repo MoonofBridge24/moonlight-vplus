@@ -2661,9 +2661,17 @@
     <string name="crown_smart_hide_summary_include">包含列表：鼠标解锁时隐藏 %1$d 个按键</string>
     <string name="crown_smart_hide_summary_exclude">排除列表：鼠标解锁时隐藏 %1$d 个按键</string>
     <string name="crown_visibility_toggle_size">大小</string>
-    <string name="crown_smart_hide_hint">第一组在鼠标锁定时（控制视角）显示、解锁时隐藏；第二组相反。不在任何一组里的按键不受影响。</string>
+    <string name="crown_smart_hide_hint">每组可选「包含列表」或「排除列表」：包含＝只显示列表里的按键、其余隐藏；排除＝只隐藏列表里的按键、其余显示。列表为空时该组不生效。</string>
     <string name="crown_smart_hide_select_locked">锁定时显示（%1$d）</string>
     <string name="crown_smart_hide_select_unlocked">解锁时显示（%1$d）</string>
+    <string name="crown_smart_hide_hide_locked">锁定时隐藏（%1$d）</string>
+    <string name="crown_smart_hide_hide_unlocked">解锁时隐藏（%1$d）</string>
+    <string name="crown_smart_hide_exclude_locked">锁定时用排除列表</string>
+    <string name="crown_smart_hide_exclude_unlocked">解锁时用排除列表</string>
+    <string name="crown_smart_hide_part_locked_include">锁定时显示 %1$d 个</string>
+    <string name="crown_smart_hide_part_locked_exclude">锁定时隐藏 %1$d 个</string>
+    <string name="crown_smart_hide_part_unlocked_include">解锁时显示 %1$d 个</string>
+    <string name="crown_smart_hide_part_unlocked_exclude">解锁时隐藏 %1$d 个</string>
     <string name="crown_smart_hide_summary_switch">锁定显示 %1$d 个 · 解锁显示 %2$d 个</string>
 
     <string name="crown_smart_hide_mouse_locked">鼠标：已锁定（控制视角）</string>

@@ -514,6 +514,10 @@ class DigitalMovableButton(attributesMap: Map<String, Any>,
         return context.getString(R.string.layout_page_digital_movable_button_text_e279e)
     }
 
+    override fun getCrownDisplayName(): String {
+        return text?.trim().orEmpty()
+    }
+
     override fun getInfoPage(): SuperPageLayout {
         if (digitalMovableButtonPage == null) {
             digitalMovableButtonPage = LayoutInflater.from(context).inflate(R.layout.page_digital_movable_button_clean, null) as SuperPageLayout
