@@ -1135,7 +1135,8 @@ class GameMenu(
         val fallback = getString(R.string.crown_control_profiles_subtitle)
         val configController = controllerManager?.pageConfigController ?: return fallback
         return runCatching {
-            getString(
+            // 本类自己的 getString(id) 会盖住 Context 的带格式化参数重载，这里必须显式走 game
+            game.getString(
                 R.string.crown_menu_profile_summary,
                 configController.getCurrentConfigName(),
                 configController.getCurrentElementCount()
