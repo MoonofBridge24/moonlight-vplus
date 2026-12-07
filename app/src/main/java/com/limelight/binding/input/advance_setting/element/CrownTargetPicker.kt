@@ -5,6 +5,7 @@ import android.app.AlertDialog
 import android.content.Context
 import android.util.TypedValue
 import android.view.Gravity
+import android.view.View
 import android.view.ViewGroup
 import android.widget.Button
 import android.widget.LinearLayout
@@ -40,7 +41,8 @@ object CrownTargetPicker {
         onScreenSelect: ((Set<Long>) -> Unit)? = null,
         excludeState: Boolean = false,
         onExcludeChanged: ((Boolean) -> Unit)? = null,
-        excludeLabelRes: Int = R.string.crown_smart_hide_exclude_toggle
+        excludeLabelRes: Int = R.string.crown_smart_hide_exclude_toggle,
+        titleRes: Int = R.string.crown_visibility_toggle_target_title
     ) {
         val density = context.resources.displayMetrics.density
         fun dp(value: Int): Int = (value * density + 0.5f).toInt()
@@ -133,8 +135,14 @@ object CrownTargetPicker {
             return picked
         }
 
-        val rowsHeightDp = if (switchViews.isEmpty()) ROW_HEIGHT_DP else switchViews.size * ROW_HEIGHT_DP
-        val listHeightDp = minOf(rowsHeightDp + 8, LIST_MAX_HEIGHT_DP)
+        // 每行除了最小高度还有 4dp 行距，列表容器上下各 4dp 内边距，都要算进去，
+        // 否则最后一行会被视口切掉半截
+        val rowsHeightDp = if (switchViews.isEmpty()) {
+            ROW_HEIGHT_DP + 8
+        } else {
+            switchViews.size * (ROW_HEIGHT_DP + 4) + 8
+        }
+        val listHeightDp = minOf(rowsHeightDp, LIST_MAX_HEIGHT_DP)
 
         val scrollView = ScrollView(context)
         scrollView.isFillViewport = false
@@ -142,6 +150,30 @@ object CrownTargetPicker {
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         scrollView.layoutParams = LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, dp(listHeightDp))
+        // 行高只是最小值：文字换行、系统字号放大都会让真实内容更高，
+        // 布局完成后按内容实际高度再校正一次（上限仍是 LIST_MAX_HEIGHT_DP）
+        listContainer.addOnLayoutChangeListener(object : View.OnLayoutChangeListener {
+            override fun onLayoutChange(
+                view: View,
+                left: Int,
+                top: Int,
+                right: Int,
+                bottom: Int,
+                oldLeft: Int,
+                oldTop: Int,
+                oldRight: Int,
+                oldBottom: Int
+            ) {
+                val contentHeight = bottom - top
+                if (contentHeight <= 0) {
+                    return
+                }
+                val target = minOf(contentHeight, dp(LIST_MAX_HEIGHT_DP))
+                if (scrollView.layoutParams.height != target) {
+                    scrollView.layoutParams = scrollView.layoutParams.also { it.height = target }
+                }
+            }
+        })
 
         val dialogLayout = LinearLayout(context)
         dialogLayout.orientation = LinearLayout.VERTICAL
@@ -204,7 +236,7 @@ object CrownTargetPicker {
         dialogLayout.addView(scrollView)
 
         val dialog = AlertDialog.Builder(context, R.style.AppDialogStyle)
-            .setTitle(R.string.crown_visibility_toggle_target_title)
+            .setTitle(titleRes)
             .setView(dialogLayout)
             .setPositiveButton(android.R.string.ok) { _, _ -> onApply(collectChecked()) }
             .setNegativeButton(android.R.string.cancel, null)

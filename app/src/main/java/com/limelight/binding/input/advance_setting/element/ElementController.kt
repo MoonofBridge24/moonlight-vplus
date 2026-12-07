@@ -93,12 +93,14 @@ class ElementController(private val controllerManager: ControllerManager, layout
     private var dragEditEnabled = true
 
     // 智能隐藏：按被控端鼠标锁定状态决定按键显隐
-    // 一组按键 + 包含/排除解释 + 「鼠标解锁时显示还是隐藏」，锁定状态自动取反
+    // 两张互斥的列表：「鼠标解锁时隐藏」（解锁藏/锁定显）与「锁定时隐藏」（解锁显/锁定藏），
+    // 不在任何一张里的按键完全不参与智能隐藏
     private val smartHideSettings = SmartHideSettings(context)
     private var smartHideEnabled = false
-    private val smartHideIds = ArrayList<Long>()
-    private var smartHideExclude = false
-    private var smartHideHideWhenUnlocked = true
+    private val smartHideHideWhenUnlockedIds = ArrayList<Long>()
+    private val smartHideHideWhenLockedIds = ArrayList<Long>()
+    private var smartHideHideWhenUnlockedExclude = false
+    private var smartHideHideWhenLockedExclude = false
     private val smartHiddenElementIds = HashSet<Long>()
     private var hostCursorVisible: Boolean? = null
 
@@ -483,7 +485,7 @@ class ElementController(private val controllerManager: ControllerManager, layout
     /**
      * 智能隐藏：被控端光标可见性变化时调用。
      * 光标可见 = 鼠标解锁（打开背包、呼出菜单），光标不可见 = 鼠标被锁定（正在控制视角）。
-     * 具体显隐由「鼠标解锁时显示/隐藏」决定，锁定状态自动取反。
+     * 「鼠标解锁时隐藏」列表在这时藏，「鼠标解锁时显示」列表在这时显，两张都不在的按键不动。
      */
     fun onHostCursorVisibilityChanged(visible: Boolean) {
         if (hostCursorVisible == visible) {
@@ -497,10 +499,12 @@ class ElementController(private val controllerManager: ControllerManager, layout
     private fun reloadSmartHide(configId: Long) {
         val state = smartHideSettings.load(configId)
         smartHideEnabled = state.enabled
-        smartHideIds.clear()
-        smartHideIds.addAll(state.ids)
-        smartHideExclude = state.exclude
-        smartHideHideWhenUnlocked = state.hideWhenUnlocked
+        smartHideHideWhenUnlockedIds.clear()
+        smartHideHideWhenUnlockedIds.addAll(state.hideWhenUnlockedIds)
+        smartHideHideWhenLockedIds.clear()
+        smartHideHideWhenLockedIds.addAll(state.hideWhenLockedIds)
+        smartHideHideWhenUnlockedExclude = state.hideWhenUnlockedExclude
+        smartHideHideWhenLockedExclude = state.hideWhenLockedExclude
         smartHiddenElementIds.clear()
         applySmartHide()
         updateSmartHideSummary()
@@ -509,29 +513,49 @@ class ElementController(private val controllerManager: ControllerManager, layout
     private fun saveSmartHideSettings() {
         smartHideSettings.save(currentConfigId, SmartHideSettings.State(
             enabled = smartHideEnabled,
-            ids = ArrayList(smartHideIds),
-            exclude = smartHideExclude,
-            hideWhenUnlocked = smartHideHideWhenUnlocked))
+            hideWhenUnlockedIds = ArrayList(smartHideHideWhenUnlockedIds),
+            hideWhenLockedIds = ArrayList(smartHideHideWhenLockedIds),
+            hideWhenUnlockedExclude = smartHideHideWhenUnlockedExclude,
+            hideWhenLockedExclude = smartHideHideWhenLockedExclude))
     }
 
     /**
-     * 目标按键在当前鼠标状态下该不该显示：true = 显示，false = 隐藏，
-     * null = 没有选任何按键、整组不干预。
+     * 一张列表在当前状态下要不要藏这个按键：true = 该藏，null = 不干预。
+     * 包含列表：列表里的按键该藏；排除列表：列表外（且不属于另一张列表）的按键该藏。
      */
-    private fun desiredSmartHideVisibility(elementId: Long, locked: Boolean): Boolean? {
-        // 一个按键都没选：整组不生效，避免「包含列表为空 = 隐藏全部」这种灾难
-        if (smartHideIds.isEmpty()) {
+    private fun listHidesNow(
+        list: List<Long>,
+        exclude: Boolean,
+        otherList: List<Long>,
+        elementId: Long
+    ): Boolean? {
+        // 一张空列表不生效，避免「包含列表为空 = 隐藏全部」这种灾难
+        if (list.isEmpty()) {
             return null
         }
-        val selected = if (smartHideExclude) {
-            !smartHideIds.contains(elementId)
+        val inList = list.contains(elementId)
+        return if (exclude) {
+            // 排除列表只对「另一张列表也不管」的按键生效，免得两张列表互相抢
+            if (inList || otherList.contains(elementId)) null else true
         } else {
-            smartHideIds.contains(elementId)
+            if (inList) true else null
         }
-        // 解锁时按设置显示或隐藏，锁定状态取完全相反的结果
-        val showWhenUnlocked = !smartHideHideWhenUnlocked
-        val showNow = if (locked) !showWhenUnlocked else showWhenUnlocked
-        return if (selected) showNow else !showNow
+    }
+
+    /** 当前鼠标状态下这个按键该不该藏：true = 藏，null = 不参与智能隐藏。 */
+    private fun smartHideHidesNow(elementId: Long, locked: Boolean): Boolean? {
+        if (!smartHideEnabled || hostCursorVisible == null || mode !== Mode.Normal) {
+            return null
+        }
+        return if (locked) {
+            // 锁定时只有「鼠标解锁时显示」那张列表里的按键该藏
+            listHidesNow(smartHideHideWhenLockedIds, smartHideHideWhenLockedExclude,
+                    smartHideHideWhenUnlockedIds, elementId)
+        } else {
+            // 解锁时只有「鼠标解锁时隐藏」那张列表里的按键该藏
+            listHidesNow(smartHideHideWhenUnlockedIds, smartHideHideWhenUnlockedExclude,
+                    smartHideHideWhenLockedIds, elementId)
+        }
     }
 
     private fun isHiddenByVisibilityToggle(element: Element): Boolean {
@@ -544,20 +568,19 @@ class ElementController(private val controllerManager: ControllerManager, layout
     }
 
     private fun applySmartHide() {
-        val active = smartHideEnabled && hostCursorVisible != null && mode === Mode.Normal
         // 光标不可见 = 鼠标被锁定，正在控制视角
         val locked = hostCursorVisible == false
         for (element in elementList) {
             val id = element.elementId ?: continue
-            val desired = if (active) desiredSmartHideVisibility(id, locked) else null
+            val hideNow = smartHideHidesNow(id, locked)
             val hiddenByToggle = isHiddenByVisibilityToggle(element)
-            if (desired == false) {
+            if (hideNow == true) {
                 if (element.visibility == View.VISIBLE && !hiddenByToggle) {
                     element.visibility = View.INVISIBLE
                     smartHiddenElementIds.add(id)
                 }
             } else if (smartHiddenElementIds.remove(id) && !hiddenByToggle) {
-                // 该显示了（或者整组已失效）：把自己隐藏过的按键还回去
+                // 该显示了（或者两张列表都已经不管它）：把自己隐藏过的按键还回去
                 element.visibility = View.VISIBLE
             }
         }
@@ -572,24 +595,29 @@ class ElementController(private val controllerManager: ControllerManager, layout
         if (!smartHideEnabled) {
             return context.getString(R.string.crown_smart_hide_summary_disabled)
         }
-        val listText = context.getString(
-                if (smartHideExclude) R.string.crown_smart_hide_list_exclude
-                else R.string.crown_smart_hide_list_include)
-        // 摘要写列表里的按键实际表现：排除列表里的按键与所选模式相反
-        val showWhenUnlocked = !smartHideHideWhenUnlocked
-        val effectiveShow = if (smartHideExclude) !showWhenUnlocked else showWhenUnlocked
-        val modeText = context.getString(
-                if (effectiveShow) R.string.crown_smart_hide_show
-                else R.string.crown_smart_hide_hide)
-        val lineText = context.getString(
-                R.string.crown_smart_hide_summary_line,
-                listText, modeText, smartHideIds.size)
+        val parts = ArrayList<String>()
+        if (smartHideHideWhenUnlockedIds.isNotEmpty()) {
+            parts.add(context.getString(
+                    if (smartHideHideWhenUnlockedExclude) R.string.crown_smart_hide_part_unlocked_exclude
+                    else R.string.crown_smart_hide_part_unlocked_include,
+                    smartHideHideWhenUnlockedIds.size))
+        }
+        if (smartHideHideWhenLockedIds.isNotEmpty()) {
+            parts.add(context.getString(
+                    if (smartHideHideWhenLockedExclude) R.string.crown_smart_hide_part_locked_exclude
+                    else R.string.crown_smart_hide_part_locked_include,
+                    smartHideHideWhenLockedIds.size))
+        }
+        if (parts.isEmpty()) {
+            parts.add(context.getString(R.string.crown_smart_hide_summary_no_target))
+        }
         val stateText = when {
             hostCursorVisible == false -> context.getString(R.string.crown_smart_hide_mouse_locked)
             hostCursorVisible == true -> context.getString(R.string.crown_smart_hide_mouse_unlocked)
             else -> context.getString(R.string.crown_smart_hide_mouse_no_signal)
         }
-        return "$lineText ｜ $stateText"
+        parts.add(stateText)
+        return parts.joinToString(" ｜ ")
     }
 
     private fun showSmartHideDialog() {
@@ -643,90 +671,68 @@ class ElementController(private val controllerManager: ControllerManager, layout
         hintView.setPadding(0, dp(4), 0, dp(12))
         dialogLayout.addView(hintView)
 
-        // 模式二选一：鼠标解锁时显示 / 鼠标解锁时隐藏，锁定状态自动取反
-        var hideWhenUnlocked = smartHideHideWhenUnlocked
-
-        fun createModeSwitch(checked: Boolean): AppSwitchView {
-            val view = AppSwitchView(context)
-            view.text = ""
-            view.isChecked = checked
-            view.minimumWidth = dp(56)
-            view.minimumHeight = switchHeight
-            view.background = null
-            view.isClickable = false
-            view.isFocusable = false
-            AppSwitchStyle.apply(view)
-            return view
+        // 两张互斥的列表：上面是更常用的「鼠标解锁时隐藏」，下面才是「鼠标解锁时显示」
+        fun createListButton(): Button {
+            val button = Button(context)
+            button.isAllCaps = false
+            button.textSize = 14f
+            button.minimumHeight = dp(48)
+            button.gravity = Gravity.CENTER
+            button.setPadding(dp(10), dp(10), dp(10), dp(10))
+            // 默认按钮底色和被控端面板同色，不描边就看不见边界
+            button.background = ContextCompat.getDrawable(context, R.drawable.crown_outline_button_bg)
+            return button
         }
 
-        fun createModeRow(labelRes: Int, switchView: AppSwitchView, onPick: () -> Unit): LinearLayout {
-            val label = TextView(context)
-            label.text = context.getString(labelRes)
-            label.textSize = 14f
-            label.setTextColor(ContextCompat.getColor(context, R.color.app_dialog_text_primary))
-            label.setPadding(0, dp(8), dp(8), dp(8))
-            val row = LinearLayout(context)
-            row.orientation = LinearLayout.HORIZONTAL
-            row.gravity = Gravity.CENTER_VERTICAL
-            row.minimumHeight = dp(52)
-            row.isClickable = true
-            row.isFocusable = true
-            row.addView(label, LinearLayout.LayoutParams(
-                    0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-            row.addView(switchView, LinearLayout.LayoutParams(dp(56), switchHeight))
-            row.setOnClickListener(object : View.OnClickListener {
-                override fun onClick(v: View) {
-                    onPick()
-                }
-            })
-            return row
+        val hideUnlockedButton = createListButton()
+        val showUnlockedButton = createListButton()
+        fun refreshListButtons() {
+            hideUnlockedButton.text = context.getString(
+                if (smartHideHideWhenUnlockedExclude) R.string.crown_smart_hide_select_hide_unlocked_exclude
+                else R.string.crown_smart_hide_select_hide_unlocked,
+                smartHideHideWhenUnlockedIds.size)
+            showUnlockedButton.text = context.getString(
+                if (smartHideHideWhenLockedExclude) R.string.crown_smart_hide_select_show_unlocked_exclude
+                else R.string.crown_smart_hide_select_show_unlocked,
+                smartHideHideWhenLockedIds.size)
         }
+        refreshListButtons()
 
-        val showWhenUnlockedSwitch = createModeSwitch(!hideWhenUnlocked)
-        val hideWhenUnlockedSwitch = createModeSwitch(hideWhenUnlocked)
-        fun syncModeSwitches() {
-            showWhenUnlockedSwitch.isChecked = !hideWhenUnlocked
-            hideWhenUnlockedSwitch.isChecked = hideWhenUnlocked
+        fun openList(hideWhenLocked: Boolean) {
+            // 列表选择期间收起本对话框，选完再按字段重建；这里不落盘，
+            // 取消最终对话框时整次修改一并丢弃，和开关的行为保持一致
+            smartHideEnabled = enableSwitch.isChecked
+            smartHideDialog?.dismiss()
+            openSmartHidePicker(hideWhenLocked) { showSmartHideDialog() }
         }
-        dialogLayout.addView(createModeRow(
-                R.string.crown_smart_hide_mode_show_unlocked, showWhenUnlockedSwitch) {
-            hideWhenUnlocked = false
-            syncModeSwitches()
-        })
-        dialogLayout.addView(createModeRow(
-                R.string.crown_smart_hide_mode_hide_unlocked, hideWhenUnlockedSwitch) {
-            hideWhenUnlocked = true
-            syncModeSwitches()
-        })
-
-        val selectButton = Button(context)
-        selectButton.isAllCaps = false
-        selectButton.textSize = 14f
-        selectButton.minimumHeight = dp(46)
-        selectButton.text = context.getString(
-                if (smartHideExclude) R.string.crown_smart_hide_select_target_exclude
-                else R.string.crown_smart_hide_select_target,
-                smartHideIds.size)
-        val selectParams = LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
-        selectParams.bottomMargin = dp(6)
-        selectButton.setOnClickListener(object : View.OnClickListener {
+        hideUnlockedButton.setOnClickListener(object : View.OnClickListener {
             override fun onClick(v: View) {
-                // 列表选择期间收起本对话框，选完再按字段重建
-                smartHideEnabled = enableSwitch.isChecked
-                smartHideHideWhenUnlocked = hideWhenUnlocked
-                smartHideDialog?.dismiss()
-                openSmartHidePicker { showSmartHideDialog() }
+                openList(false)
             }
         })
-        dialogLayout.addView(selectButton, selectParams)
+        showUnlockedButton.setOnClickListener(object : View.OnClickListener {
+            override fun onClick(v: View) {
+                openList(true)
+            }
+        })
+        for (button in listOf(hideUnlockedButton, showUnlockedButton)) {
+            val params = LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+            params.bottomMargin = dp(8)
+            dialogLayout.addView(button, params)
+        }
+
+        // 内容放 ScrollView：小屏或大字号时宁可滚动，也不要把按钮压成一条
+        val contentScroll = ScrollView(context)
+        contentScroll.isFillViewport = false
+        contentScroll.addView(dialogLayout, ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
 
         val dialog = AlertDialog.Builder(context, R.style.AppDialogStyle)
             .setTitle(R.string.crown_smart_hide_dialog_title)
-            .setView(dialogLayout)
+            .setView(contentScroll)
             .setPositiveButton(android.R.string.ok) { _, _ ->
                 smartHideEnabled = enableSwitch.isChecked
-                smartHideHideWhenUnlocked = hideWhenUnlocked
                 saveSmartHideSettings()
                 applySmartHide()
                 updateSmartHideSummary()
@@ -739,30 +745,43 @@ class ElementController(private val controllerManager: ControllerManager, layout
     }
 
     /** 智能隐藏的按键选择：列表勾选与屏幕点选共用同一个入口。 */
-    private fun openSmartHidePicker(afterApply: () -> Unit) {
+    private fun openSmartHidePicker(hideWhenLocked: Boolean, afterApply: () -> Unit) {
+        val list = if (hideWhenLocked) smartHideHideWhenLockedIds else smartHideHideWhenUnlockedIds
+        val otherList = if (hideWhenLocked) smartHideHideWhenUnlockedIds else smartHideHideWhenLockedIds
+
+        fun applyPicked(picked: Set<Long>) {
+            list.clear()
+            list.addAll(picked)
+            // 两张列表互斥：新选中的按键从另一张里移出，同一个键只能有一套规则
+            otherList.removeAll(picked)
+        }
+
         CrownTargetPicker.show(
             context,
             ArrayList(elementList),
-            smartHideIds.toSet(),
+            list.toSet(),
             { element -> CrownTargetPicker.describe(element, context) },
             { pickedIds ->
-                smartHideIds.clear()
-                smartHideIds.addAll(pickedIds)
+                applyPicked(pickedIds)
                 afterApply()
             },
             onScreenSelect = { screenPick ->
                 startScreenSelection(screenPick) { picked ->
-                    smartHideIds.clear()
-                    smartHideIds.addAll(picked)
+                    applyPicked(picked)
                     // 屏幕选完回到列表，方便核对后按确定
-                    openSmartHidePicker(afterApply)
+                    openSmartHidePicker(hideWhenLocked, afterApply)
                 }
             },
-            excludeState = smartHideExclude,
+            excludeState = if (hideWhenLocked) smartHideHideWhenLockedExclude
+                    else smartHideHideWhenUnlockedExclude,
             onExcludeChanged = { exclude ->
                 // 包含/排除在面板右上角切换，改完立刻回写到配置字段，下次弹窗按新语义显示
-                smartHideExclude = exclude
-            }
+                if (hideWhenLocked) smartHideHideWhenLockedExclude = exclude
+                else smartHideHideWhenUnlockedExclude = exclude
+            },
+            excludeLabelRes = R.string.crown_smart_hide_exclude_toggle,
+            titleRes = if (hideWhenLocked) R.string.crown_smart_hide_title_show_unlocked
+                    else R.string.crown_smart_hide_title_hide_unlocked
         )
     }
 

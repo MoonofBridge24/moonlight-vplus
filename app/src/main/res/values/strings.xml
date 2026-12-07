@@ -2738,18 +2738,20 @@ Tap again to replace it.</string>
     <string name="crown_smart_hide_title">Smart hide</string>
     <string name="crown_smart_hide_dialog_title">Smart hide</string>
     <string name="crown_smart_hide_enable">Enable smart hide</string>
-    <string name="crown_smart_hide_select_target">Select buttons (%1$d selected)</string>
-    <string name="crown_smart_hide_select_target_exclude">Select buttons (%1$d excluded)</string>
+    <string name="crown_smart_hide_title_hide_unlocked">Hide while the mouse is unlocked</string>
+    <string name="crown_smart_hide_title_show_unlocked">Show while the mouse is unlocked</string>
+    <string name="crown_smart_hide_select_hide_unlocked">Hide while the mouse is unlocked (%1$d selected)</string>
+    <string name="crown_smart_hide_select_hide_unlocked_exclude">Hide while the mouse is unlocked (%1$d excluded)</string>
+    <string name="crown_smart_hide_select_show_unlocked">Show while the mouse is unlocked (%1$d selected)</string>
+    <string name="crown_smart_hide_select_show_unlocked_exclude">Show while the mouse is unlocked (%1$d excluded)</string>
+    <string name="crown_smart_hide_part_unlocked_include">%1$d hidden while unlocked</string>
+    <string name="crown_smart_hide_part_unlocked_exclude">rest hidden while unlocked (%1$d excluded)</string>
+    <string name="crown_smart_hide_part_locked_include">%1$d hidden while locked</string>
+    <string name="crown_smart_hide_part_locked_exclude">rest hidden while locked (%1$d excluded)</string>
+    <string name="crown_smart_hide_summary_no_target">No buttons picked yet</string>
+    <string name="crown_smart_hide_hint">A visible host cursor means the mouse is unlocked, a hidden cursor means it is locked. Two exclusive lists: buttons in "hide while the mouse is unlocked" hide when unlocked and show when locked; buttons in "show while the mouse is unlocked" show when unlocked and hide when locked. Buttons in neither list are never touched. Toggle include/exclude in the top-right corner of the button picker: include = only the listed buttons are affected, exclude = only the unlisted buttons are affected.</string>
     <string name="crown_smart_hide_summary_disabled">Off</string>
-    <string name="crown_smart_hide_summary_line">%1$s ｜ mouse unlocked: %2$s %3$d button(s), the rest the opposite</string>
-    <string name="crown_smart_hide_mode_show_unlocked">Show while the mouse is unlocked</string>
-    <string name="crown_smart_hide_mode_hide_unlocked">Hide while the mouse is unlocked</string>
-    <string name="crown_smart_hide_show">shown</string>
-    <string name="crown_smart_hide_hide">hidden</string>
-    <string name="crown_smart_hide_list_include">Include list</string>
-    <string name="crown_smart_hide_list_exclude">Exclude list</string>
     <string name="crown_visibility_toggle_size">Size</string>
-    <string name="crown_smart_hide_hint">A visible host cursor means the mouse is unlocked, a hidden cursor means it is locked. Choose whether the listed buttons show or hide while the mouse is unlocked; the locked state is the exact opposite. Toggle include/exclude in the top-right corner of the button picker: include = the listed buttons follow the chosen mode, exclude = the listed buttons do the opposite. An empty list does nothing.</string>
     <string name="crown_smart_hide_mouse_locked">Mouse: locked (camera control)</string>
     <string name="crown_smart_hide_mouse_unlocked">Mouse: unlocked</string>
     <string name="crown_smart_hide_mouse_no_signal">No cursor signal from the host: enable "low latency local cursor" or switch to system pointer / trackpad mode</string>
