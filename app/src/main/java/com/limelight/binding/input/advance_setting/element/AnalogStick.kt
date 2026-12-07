@@ -651,7 +651,7 @@ class AnalogStick(attributesMap: Map<String, Any>,
             override fun onClick(v: View) {
                 // 转成另一种摇杆后直接打开新按键的设置页，位置、大小、颜色都保留
                 val switched = elementController.switchStickType(this@AnalogStick, ELEMENT_TYPE_INVISIBLE_ANALOG_STICK) ?: return
-                elementController.toggleInfoPage(switched.getInfoPage())
+                elementController.toggleInfoPage(switched.getInfoPage(), switched)
             }
         })
 

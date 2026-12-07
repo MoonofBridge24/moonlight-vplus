@@ -1098,13 +1098,21 @@ class ElementController(private val controllerManager: ControllerManager, layout
         editGridView.setAlignmentGuides(verticalGuide, horizontalGuide)
     }
 
-    fun toggleInfoPage(elementSettingPage: SuperPageLayout) {
+    fun toggleInfoPage(elementSettingPage: SuperPageLayout, element: Element? = null) {
         if (elementSettingPage === controllerManager.superPagesController!!.pageNow) {
             controllerManager.superPagesController!!.openNewPage(
                 controllerManager.superPagesController!!.pageNull)
         } else {
-            bindCrownInspectorHeader(elementSettingPage, selectedElement)
-            bindCrownInspectorPreview(elementSettingPage, selectedElement)
+            // 摇杆互转后立刻打开的是新元素的页面，此时 selectedElement 还指着旧元素，
+            // 标题与预览必须按调用方传入的元素绑定，否则会沿用上一页的类型名。
+            val target = element ?: selectedElement
+            if (element != null) {
+                // 新页面同样要挂上取色所有者，否则「自动取色」会以为没有画面。
+                elementSettingPage.setTag(R.id.crown_auto_color_owner, element)
+                setSelectedElement(element)
+            }
+            bindCrownInspectorHeader(elementSettingPage, target)
+            bindCrownInspectorPreview(elementSettingPage, target)
             applyCrownDetailStyle(elementSettingPage)
             compactCrownInspector(elementSettingPage)
             promoteCrownDetailActions(elementSettingPage)
@@ -1603,7 +1611,9 @@ class ElementController(private val controllerManager: ControllerManager, layout
             }
         } else if (view is Button) {
             val button = view as Button
-            button.setBackgroundResource(R.drawable.crown_config_action_button_bg)
+            if (!isCrownStickSwitchButton(button)) {
+                button.setBackgroundResource(R.drawable.crown_config_action_button_bg)
+            }
             button.setTextColor(context.resources.getColor(R.color.crown_text_primary))
         } else if (view is EditText) {
             val editText = view as EditText
@@ -1617,6 +1627,17 @@ class ElementController(private val controllerManager: ControllerManager, layout
                 applyCrownDetailStyle(viewGroup.getChildAt(i))
             }
         }
+    }
+
+    /**
+     * 摇杆互转按钮的描边由外层容器绘制，统一套操作按钮底色会把描边整块盖住，
+     * 所以只换文字颜色，保留 XML 里的容器描边。
+     */
+    private fun isCrownStickSwitchButton(button: Button): Boolean {
+        return button.id == R.id.page_analog_stick_switch ||
+            button.id == R.id.page_digital_stick_switch ||
+            button.id == R.id.page_invisible_analog_stick_switch ||
+            button.id == R.id.page_invisible_digital_stick_switch
     }
 
     private fun getColorStateList(colorResId: Int): ColorStateList {

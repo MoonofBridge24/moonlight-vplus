@@ -397,7 +397,7 @@ abstract class Element(attributesMap: Map<String, Any>, elementController: Eleme
                         if (isClick || !longPressDetected) {
                             val infoPage = getInfoPage()
                             infoPage.setTag(R.id.crown_auto_color_owner, this)
-                            elementController.toggleInfoPage(infoPage)
+                            elementController.toggleInfoPage(infoPage, this)
                         } else {
                             save()
                         }
