@@ -3,6 +3,7 @@ package com.limelight.binding.input.advance_setting.element
 
 import android.app.AlertDialog
 import android.content.Context
+import android.content.DialogInterface
 import android.util.TypedValue
 import android.view.Gravity
 import android.view.View
@@ -169,13 +170,14 @@ object CrownTargetPicker {
             if (listLocation[1] <= 0) {
                 return
             }
+            // 按钮栏的上沿：直接量「确定」按钮自己的顶边。框架把按钮放在
+            // com.android.internal.R.id.buttonPanel 里，那个 id 不是公开的，只能这样反推
+            val positiveButton = dlg.getButton(DialogInterface.BUTTON_POSITIVE)
             val bottom: Int
-            // 这里是 android.app.AlertDialog，按钮栏用的是框架的 buttonPanel
-            val buttonPanel = dlg.findViewById<View>(android.R.id.buttonPanel)
-            if (buttonPanel != null) {
-                val panelLocation = IntArray(2)
-                buttonPanel.getLocationInWindow(panelLocation)
-                bottom = panelLocation[1]
+            if (positiveButton != null) {
+                val buttonLocation = IntArray(2)
+                positiveButton.getLocationInWindow(buttonLocation)
+                bottom = buttonLocation[1]
             } else {
                 val decorLocation = IntArray(2)
                 decorView.getLocationInWindow(decorLocation)
