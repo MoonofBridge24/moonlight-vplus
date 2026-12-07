@@ -1385,9 +1385,9 @@ private fun GameMenuHeader(
             // 单击要等过双击判定窗口才执行，否则一次双击会先白白开关一次王冠。
             val crownTapScope = rememberCoroutineScope()
             var pendingCrownToggle by remember { mutableStateOf<Job?>(null) }
-            val crownContext = LocalContext.current
             val crownDoubleTapDelay = remember {
-                android.view.ViewConfiguration.get(crownContext).doubleTapTimeout.toLong()
+                // android.view.ViewConfiguration 的 doubleTapTimeout 是静态方法，没有同名的实例属性
+                android.view.ViewConfiguration.getDoubleTapTimeout().toLong()
             }
             Icon(
                 painter = painterResource(R.drawable.ic_super_crown),
