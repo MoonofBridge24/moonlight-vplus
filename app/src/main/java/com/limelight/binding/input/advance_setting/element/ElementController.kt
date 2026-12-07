@@ -679,6 +679,9 @@ class ElementController(private val controllerManager: ControllerManager, layout
             button.setPadding(dp(10), dp(10), dp(10), dp(10))
             // 默认按钮底色和被控端面板同色，不描边就看不见边界
             button.background = ContextCompat.getDrawable(context, R.drawable.crown_outline_button_bg)
+            // 主题给 Button 带了 backgroundTint（Material 的 colorButtonNormal），
+            // 不清掉会把描边也染成浅灰，等于没有边框
+            button.backgroundTintList = null
             return button
         }
 

@@ -13,6 +13,7 @@ import android.widget.ScrollView
 import android.widget.TextView
 
 import androidx.core.content.ContextCompat
+import androidx.core.widget.NestedScrollView
 
 import com.limelight.R
 import com.limelight.utils.AppDialogStyler
@@ -135,8 +136,7 @@ object CrownTargetPicker {
             return picked
         }
 
-        // 每行除了最小高度还有 4dp 行距，列表容器上下各 4dp 内边距，都要算进去，
-        // 否则最后一行会被视口切掉半截
+        // 每行除了最小高度还有 4dp 行距，列表容器上下各 4dp 内边距，都要算进去
         val rowsHeightDp = if (switchViews.isEmpty()) {
             ROW_HEIGHT_DP + 8
         } else {
@@ -144,14 +144,51 @@ object CrownTargetPicker {
         }
         val listHeightDp = minOf(rowsHeightDp, LIST_MAX_HEIGHT_DP)
 
+        val dialogLayout = LinearLayout(context)
+        dialogLayout.orientation = LinearLayout.VERTICAL
+        dialogLayout.setPadding(dp(16), dp(8), dp(16), 0)
+
         val scrollView = ScrollView(context)
         scrollView.isFillViewport = false
         scrollView.addView(listContainer, ViewGroup.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         scrollView.layoutParams = LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, dp(listHeightDp))
-        // 行高只是最小值：文字换行、系统字号放大都会让真实内容更高，
-        // 布局完成后按内容实际高度再校正一次（上限仍是 LIST_MAX_HEIGHT_DP）
+
+        // 列表高度上限取「对话框内容区实际可视高度 - 列表上方的全选行等占位」，而不是写死 328dp：
+        // 写死时小屏/横屏下外层会把列表底部裁掉一截，内部滚到底也永远露不出最后一行
+        fun viewportListHeight(): Int {
+            // 对话框内容区可能是 ScrollView，也可能是 AppCompat 的 NestedScrollView，往上找一个
+            var ancestor = dialogLayout.parent
+            var usable = 0
+            while (ancestor != null) {
+                if ((ancestor is ScrollView || ancestor is NestedScrollView) && (ancestor as View).height > 0) {
+                    usable = (ancestor as View).height
+                    break
+                }
+                ancestor = ancestor.parent
+            }
+            val available = usable - scrollView.top
+            if (available <= 0) {
+                return dp(LIST_MAX_HEIGHT_DP)
+            }
+            return minOf(available, dp(LIST_MAX_HEIGHT_DP))
+        }
+
+        fun fitListHeight(contentHeight: Int) {
+            if (contentHeight <= 0) {
+                return
+            }
+            val target = minOf(contentHeight, viewportListHeight())
+            // 差 2dp 以内就不动，免得内容高度和可视高度互相牵制时来回抖
+            if (Math.abs(scrollView.layoutParams.height - target) <= dp(2)) {
+                return
+            }
+            scrollView.layoutParams = scrollView.layoutParams.also { it.height = target }
+            scrollView.requestLayout()
+        }
+
+        // 行高只是最小值：文字换行、系统字号放大都会让真实内容更高，布局后按实际内容高度校正
         listContainer.addOnLayoutChangeListener(object : View.OnLayoutChangeListener {
             override fun onLayoutChange(
                 view: View,
@@ -164,20 +201,9 @@ object CrownTargetPicker {
                 oldRight: Int,
                 oldBottom: Int
             ) {
-                val contentHeight = bottom - top
-                if (contentHeight <= 0) {
-                    return
-                }
-                val target = minOf(contentHeight, dp(LIST_MAX_HEIGHT_DP))
-                if (scrollView.layoutParams.height != target) {
-                    scrollView.layoutParams = scrollView.layoutParams.also { it.height = target }
-                }
+                fitListHeight(bottom - top)
             }
         })
-
-        val dialogLayout = LinearLayout(context)
-        dialogLayout.orientation = LinearLayout.VERTICAL
-        dialogLayout.setPadding(dp(16), dp(8), dp(16), 0)
         val excludeListener = onExcludeChanged
         if (excludeListener != null) {
             // 排除列表开关放在面板右上角：勾选的是「要隐藏/不影响」的那一组时直接在这里切
@@ -244,6 +270,8 @@ object CrownTargetPicker {
         dialogHolder = dialog
         dialog.setOnShowListener { AppDialogStyler.styleAlertDialog(dialog, context) }
         dialog.show()
+        // 弹窗完成布局后才知道内容区真实可视高度，这时再按实际值夹一次列表高度
+        dialogLayout.post { fitListHeight(listContainer.height) }
     }
 
     private fun updateSelectAllLabel(
