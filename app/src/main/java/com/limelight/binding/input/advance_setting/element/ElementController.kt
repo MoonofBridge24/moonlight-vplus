@@ -1663,7 +1663,17 @@ class ElementController(private val controllerManager: ControllerManager, layout
      */
     fun isEditPageShowing(): Boolean {
         val superPagesController = controllerManager.superPagesController ?: return false
-        return superPagesController.pageNow === pageEdit
+        return superPagesController.pageNow === pageEdit && pageEdit.parent != null
+    }
+
+    /**
+     * 编辑面板因为翻页冲突没上来时补一次翻页。openNewPage 现在只在
+     * 目标页确实挂在容器里时才提前返回，所以这一步是幂等的。
+     */
+    fun ensureEditPageShown(): Boolean {
+        val superPagesController = controllerManager.superPagesController ?: return false
+        superPagesController.openNewPage(pageEdit)
+        return isEditPageShowing()
     }
 
     fun open() {

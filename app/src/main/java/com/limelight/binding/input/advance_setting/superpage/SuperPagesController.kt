@@ -93,7 +93,9 @@ class SuperPagesController(
         fitToViewport: Boolean,
         rememberCurrentPage: Boolean
     ) {
-        if (pageNew === pageNow) return
+        // 只有「就是当前页，而且确实挂在容器里」才算已经在显示。翻页被打断过的话
+        // pageNow 可能停在一个已经脱离父容器的页上，那时提前返回会让后续翻页全部失效。
+        if (pageNew === pageNow && pageNew.parent === superPagesBox) return
 
         closingPage?.endAnimator()
         openingPage?.endAnimator()
@@ -117,6 +119,12 @@ class SuperPagesController(
         ).apply {
             topMargin = dpToPx(20)
             bottomMargin = dpToPx(20)
+        }
+        // 目标页若还挂在别的父容器上（上一次退场动画没走完），先摘干净，
+        // 否则 addView 会抛 IllegalStateException，整个翻页就断在这一步。
+        (openingPage!!.parent as? ViewGroup)?.let { staleParent ->
+            android.util.Log.w("CrownPages", "detach opening page from stale parent: ${openingPage!!.javaClass.simpleName}")
+            staleParent.removeView(openingPage)
         }
         superPagesBox.addView(openingPage, layoutParams)
         openingPage!!.setDoubleFingerSwipeListener(if (boxPosition == BoxPosition.Right) rightListener else leftListener)
