@@ -35,32 +35,73 @@ class SmartHideSettings(context: Context) {
     fun load(configId: Long): State {
         val raw = preferences.getString(key(configId), null) ?: return State()
         return try {
-            val json = JsonParser.parseString(raw).asJsonObject
-            // 旧版本只保存了一组 targetIds，按「锁定视角时显示」迁移
-            val lockedIds = readIds(json, KEY_LOCKED_IDS)
-                    .ifEmpty { readIds(json, KEY_LEGACY_TARGET_IDS) }
-            State(
-                    enabled = json.get(KEY_ENABLED)?.takeIf { it.isJsonPrimitive }?.asBoolean ?: false,
-                    lockedIds = lockedIds,
-                    unlockedIds = readIds(json, KEY_UNLOCKED_IDS),
-                    lockedExclude = json.get(KEY_LOCKED_EXCLUDE)
-                            ?.takeIf { it.isJsonPrimitive }?.asBoolean ?: false,
-                    unlockedExclude = json.get(KEY_UNLOCKED_EXCLUDE)
-                            ?.takeIf { it.isJsonPrimitive }?.asBoolean ?: false
-            )
+            parseState(raw)
         } catch (e: Exception) {
             State()
         }
     }
 
     fun save(configId: Long, state: State) {
+        preferences.edit().putString(key(configId), encodeState(state)).apply()
+    }
+
+    /** 导出成一段 JSON，随王冠配置一起走；按键 ID 仍是本配置里的原始 ID，由导入方重映射。 */
+    fun exportState(configId: Long): String = encodeState(load(configId))
+
+    /**
+     * 从导出的 JSON 恢复：按键 ID 按导入时的新旧映射重定向，映射不到的条目直接丢弃。
+     * merge 为 true 时与现有条目合并，用于把分享包并进已有配置。
+     */
+    fun importState(configId: Long, raw: String?, idMapping: Map<Long, Long>, merge: Boolean = false) {
+        if (raw.isNullOrEmpty()) return
+        val imported = try {
+            parseState(raw)
+        } catch (e: Exception) {
+            return
+        }
+        val lockedIds = imported.lockedIds.mapNotNull { idMapping[it] }
+        val unlockedIds = imported.unlockedIds.mapNotNull { idMapping[it] }
+        if (!merge) {
+            save(configId, imported.copy(lockedIds = lockedIds, unlockedIds = unlockedIds))
+            return
+        }
+        val current = load(configId)
+        save(
+                configId,
+                current.copy(
+                        enabled = current.enabled || imported.enabled,
+                        lockedIds = (current.lockedIds + lockedIds).distinct(),
+                        unlockedIds = (current.unlockedIds + unlockedIds).distinct(),
+                        lockedExclude = current.lockedExclude || imported.lockedExclude,
+                        unlockedExclude = current.unlockedExclude || imported.unlockedExclude
+                )
+        )
+    }
+
+    private fun encodeState(state: State): String {
         val json = JsonObject()
         json.addProperty(KEY_ENABLED, state.enabled)
         json.add(KEY_LOCKED_IDS, toArray(state.lockedIds))
         json.add(KEY_UNLOCKED_IDS, toArray(state.unlockedIds))
         json.addProperty(KEY_LOCKED_EXCLUDE, state.lockedExclude)
         json.addProperty(KEY_UNLOCKED_EXCLUDE, state.unlockedExclude)
-        preferences.edit().putString(key(configId), json.toString()).apply()
+        return json.toString()
+    }
+
+    private fun parseState(raw: String): State {
+        val json = JsonParser.parseString(raw).asJsonObject
+        // 旧版本只保存了一组 targetIds，按「锁定视角时显示」迁移
+        val lockedIds = readIds(json, KEY_LOCKED_IDS)
+                .ifEmpty { readIds(json, KEY_LEGACY_TARGET_IDS) }
+        return State(
+                enabled = json.get(KEY_ENABLED)?.takeIf { it.isJsonPrimitive }?.asBoolean ?: false,
+                lockedIds = lockedIds,
+                unlockedIds = readIds(json, KEY_UNLOCKED_IDS),
+                lockedExclude = json.get(KEY_LOCKED_EXCLUDE)
+                        ?.takeIf { it.isJsonPrimitive }?.asBoolean ?: false,
+                unlockedExclude = json.get(KEY_UNLOCKED_EXCLUDE)
+                        ?.takeIf { it.isJsonPrimitive }?.asBoolean ?: false
+        )
     }
 
     /** 复制配置时同步复制智能隐藏设置，列表里的按键 ID 按复制后的新 ID 重定向。 */

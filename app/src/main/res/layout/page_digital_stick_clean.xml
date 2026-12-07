@@ -324,6 +324,12 @@
             </LinearLayout>
             
             <!-- 操作按钮 -->
+                <Button
+                    android:id="@+id/page_digital_stick_switch"
+                    android:layout_width="match_parent"
+                    android:layout_height="46dp"
+                    android:layout_marginBottom="4dp"
+                    android:textSize="13sp"/>
             <LinearLayout
                 android:orientation="horizontal"
                 android:layout_width="match_parent"

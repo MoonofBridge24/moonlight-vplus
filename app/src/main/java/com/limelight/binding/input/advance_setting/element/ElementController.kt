@@ -652,86 +652,35 @@ class ElementController(private val controllerManager: ControllerManager, layout
             params.bottomMargin = dp(6)
             return params
         }
-        fun makeExcludeRow(label: String, switchView: AppSwitchView, checked: Boolean): LinearLayout {
-            switchView.text = ""
-            switchView.isChecked = checked
-            switchView.minimumWidth = dp(56)
-            switchView.minimumHeight = switchHeight
-            switchView.background = null
-            // 开关只显示状态，点击交给整行
-            switchView.isClickable = false
-            switchView.isFocusable = false
-            AppSwitchStyle.apply(switchView)
-
-            val labelView = TextView(context)
-            labelView.text = label
-            labelView.textSize = 13f
-            labelView.setTextColor(ContextCompat.getColor(context, R.color.app_dialog_text_secondary))
-            labelView.setPadding(dp(4), dp(6), dp(8), dp(6))
-
-            val row = LinearLayout(context)
-            row.orientation = LinearLayout.HORIZONTAL
-            row.gravity = Gravity.CENTER_VERTICAL
-            row.minimumHeight = dp(44)
-            row.isClickable = true
-            row.isFocusable = true
-            row.addView(labelView, LinearLayout.LayoutParams(
-                    0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-            row.addView(switchView, LinearLayout.LayoutParams(dp(56), switchHeight))
-            row.setOnClickListener(object : View.OnClickListener {
-                override fun onClick(v: View) {
-                    switchView.isChecked = !switchView.isChecked
-                }
-            })
-            return row
-        }
-
-        val lockedExcludeSwitch = AppSwitchView(context)
-        val unlockedExcludeSwitch = AppSwitchView(context)
-        val lockedExcludeRow = makeExcludeRow(
-                context.getString(R.string.crown_smart_hide_exclude_locked),
-                lockedExcludeSwitch, smartHideLockedExclude)
-        val unlockedExcludeRow = makeExcludeRow(
-                context.getString(R.string.crown_smart_hide_exclude_unlocked),
-                unlockedExcludeSwitch, smartHideUnlockedExclude)
-
         fun refreshButtons() {
             lockedButton.text = context.getString(
-                if (lockedExcludeSwitch.isChecked) R.string.crown_smart_hide_hide_locked
+                if (smartHideLockedExclude) R.string.crown_smart_hide_hide_locked
                 else R.string.crown_smart_hide_select_locked,
                 smartHideLockedIds.size)
             unlockedButton.text = context.getString(
-                if (unlockedExcludeSwitch.isChecked) R.string.crown_smart_hide_hide_unlocked
+                if (smartHideUnlockedExclude) R.string.crown_smart_hide_hide_unlocked
                 else R.string.crown_smart_hide_select_unlocked,
                 smartHideUnlockedIds.size)
         }
-        lockedExcludeSwitch.setOnCheckedChangeListener { _, _ -> refreshButtons() }
-        unlockedExcludeSwitch.setOnCheckedChangeListener { _, _ -> refreshButtons() }
 
         lockedButton.setOnClickListener(object : View.OnClickListener {
             override fun onClick(v: View) {
-                // 列表选择期间收起本对话框，选完再按字段重建，避免开关状态丢失
+                // 列表选择期间收起本对话框，选完再按字段重建
                 smartHideEnabled = enableSwitch.isChecked
-                smartHideLockedExclude = lockedExcludeSwitch.isChecked
-                smartHideUnlockedExclude = unlockedExcludeSwitch.isChecked
                 smartHideDialog?.dismiss()
                 openSmartHidePicker(true) { showSmartHideDialog() }
             }
         })
         dialogLayout.addView(lockedButton, selectButtonParams())
-        dialogLayout.addView(lockedExcludeRow, selectButtonParams())
 
         unlockedButton.setOnClickListener(object : View.OnClickListener {
             override fun onClick(v: View) {
                 smartHideEnabled = enableSwitch.isChecked
-                smartHideLockedExclude = lockedExcludeSwitch.isChecked
-                smartHideUnlockedExclude = unlockedExcludeSwitch.isChecked
                 smartHideDialog?.dismiss()
                 openSmartHidePicker(false) { showSmartHideDialog() }
             }
         })
         dialogLayout.addView(unlockedButton, selectButtonParams())
-        dialogLayout.addView(unlockedExcludeRow, selectButtonParams())
         refreshButtons()
 
         val dialog = AlertDialog.Builder(context, R.style.AppDialogStyle)
@@ -739,8 +688,6 @@ class ElementController(private val controllerManager: ControllerManager, layout
             .setView(dialogLayout)
             .setPositiveButton(android.R.string.ok) { _, _ ->
                 smartHideEnabled = enableSwitch.isChecked
-                smartHideLockedExclude = lockedExcludeSwitch.isChecked
-                smartHideUnlockedExclude = unlockedExcludeSwitch.isChecked
                 saveSmartHideSettings()
                 applySmartHide()
                 updateSmartHideSummary()
@@ -765,13 +712,18 @@ class ElementController(private val controllerManager: ControllerManager, layout
                 target.addAll(pickedIds)
                 afterApply()
             },
-            { screenPick ->
+            onScreenSelect = { screenPick ->
                 startScreenSelection(screenPick) { picked ->
                     target.clear()
                     target.addAll(picked)
                     // 屏幕选完回到列表，方便核对后按确定
                     openSmartHidePicker(locked, afterApply)
                 }
+            },
+            excludeState = if (locked) smartHideLockedExclude else smartHideUnlockedExclude,
+            onExcludeChanged = { exclude ->
+                // 包含/排除在面板右上角切换，改完立刻回写到配置字段，下次弹窗按新语义显示
+                if (locked) smartHideLockedExclude = exclude else smartHideUnlockedExclude = exclude
             }
         )
     }
@@ -849,6 +801,34 @@ class ElementController(private val controllerManager: ControllerManager, layout
             elementsLayout.removeView(element)
             elementList.remove(element)
         }
+    }
+
+    /**
+     * 摇杆与隐藏摇杆互转：先把当前设置落库，再把整行属性照抄成新类型，
+     * 位置、大小、层级、颜色与按键值都保留，只换 element_type。
+     */
+    fun switchStickType(element: Element, targetType: Int): Element? {
+        val elementId = element.elementId ?: return null
+        element.save()
+        val attributes = controllerManager.superConfigDatabaseHelper!!
+            .queryAllElementAttributes(currentConfigId, elementId)
+        val contentValues = ContentValues()
+        for ((key, value) in attributes) {
+            if (key == "_id" || key == Element.COLUMN_LONG_ELEMENT_ID || key == Element.COLUMN_LONG_CONFIG_ID) {
+                continue
+            }
+            when (value) {
+                is Int -> contentValues.put(key, value)
+                is Long -> contentValues.put(key, value)
+                is Double -> contentValues.put(key, value)
+                is String -> contentValues.put(key, value)
+                is ByteArray -> contentValues.put(key, value)
+            }
+        }
+        contentValues.put(Element.COLUMN_INT_ELEMENT_TYPE, targetType)
+        val created = addElement(contentValues)
+        deleteElement(element)
+        return created
     }
 
     private fun removeAllElementsOnScreen() {

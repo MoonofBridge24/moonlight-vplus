@@ -333,6 +333,7 @@ class InvisibleAnalogStick(attributesMap: Map<String, Any>,
         val backgroundColorEditText = invisibleAnalogStickPage.findViewById<ElementEditText>(R.id.page_invisible_analog_stick_background_color)
         val copyButton = invisibleAnalogStickPage.findViewById<Button>(R.id.page_invisible_analog_stick_copy)
         val deleteButton = invisibleAnalogStickPage.findViewById<Button>(R.id.page_invisible_analog_stick_delete)
+        val switchButton = invisibleAnalogStickPage.findViewById<Button>(R.id.page_invisible_analog_stick_switch)
 
         val radioButton = valueRadioGroup.findViewWithTag<RadioButton>(value)
         radioButton.isChecked = true
@@ -533,6 +534,18 @@ class InvisibleAnalogStick(attributesMap: Map<String, Any>,
             override fun onClick(v: View) {
                 elementController.toggleInfoPage(invisibleAnalogStickPage)
                 elementController.deleteElement(invisibleAnalogStick!!)
+            }
+        })
+
+        switchButton.text = context.getString(
+                R.string.crown_switch_stick_to,
+                context.getString(R.string.crown_stick_type_analog)
+        )
+        switchButton.setOnClickListener(object : OnClickListener {
+            override fun onClick(v: View) {
+                // 转成另一种摇杆后直接打开新按键的设置页，位置、大小、颜色都保留
+                val switched = elementController.switchStickType(this@InvisibleAnalogStick, ELEMENT_TYPE_ANALOG_STICK) ?: return
+                elementController.toggleInfoPage(switched.getInfoPage())
             }
         })
 

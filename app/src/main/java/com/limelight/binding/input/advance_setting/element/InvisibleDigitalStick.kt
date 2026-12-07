@@ -382,6 +382,7 @@ class InvisibleDigitalStick(attributesMap: Map<String, Any>,
         val backgroundColorEditText = invisibleDigitalStickPage.findViewById<ElementEditText>(R.id.page_invisible_digital_stick_background_color)
         val copyButton = invisibleDigitalStickPage.findViewById<Button>(R.id.page_invisible_digital_stick_copy)
         val deleteButton = invisibleDigitalStickPage.findViewById<Button>(R.id.page_invisible_digital_stick_delete)
+        val switchButton = invisibleDigitalStickPage.findViewById<Button>(R.id.page_invisible_digital_stick_switch)
 
         middleValueTextView.text = pageDeviceController!!.getKeyNameByValue(middleValue)
         middleValueTextView.setOnClickListener(object : OnClickListener {
@@ -624,6 +625,18 @@ class InvisibleDigitalStick(attributesMap: Map<String, Any>,
             override fun onClick(v: View) {
                 elementController.toggleInfoPage(invisibleDigitalStickPage)
                 elementController.deleteElement(invisibleDigitalStick!!)
+            }
+        })
+
+        switchButton.text = context.getString(
+                R.string.crown_switch_stick_to,
+                context.getString(R.string.crown_stick_type_digital)
+        )
+        switchButton.setOnClickListener(object : OnClickListener {
+            override fun onClick(v: View) {
+                // 转成另一种摇杆后直接打开新按键的设置页，位置、大小、颜色都保留
+                val switched = elementController.switchStickType(this@InvisibleDigitalStick, ELEMENT_TYPE_DIGITAL_STICK) ?: return
+                elementController.toggleInfoPage(switched.getInfoPage())
             }
         })
 

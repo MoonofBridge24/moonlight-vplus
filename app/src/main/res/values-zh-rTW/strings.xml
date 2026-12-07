@@ -1387,13 +1387,11 @@
     <string name="crown_smart_hide_summary_include">包含清單：滑鼠解鎖時隱藏 %1$d 個按鍵</string>
     <string name="crown_smart_hide_summary_exclude">排除清單：滑鼠解鎖時隱藏 %1$d 個按鍵</string>
     <string name="crown_visibility_toggle_size">大小</string>
-    <string name="crown_smart_hide_hint">每組可選「包含清單」或「排除清單」：包含＝只顯示清單裡的按鍵、其餘隱藏；排除＝只隱藏清單裡的按鍵、其餘顯示。清單為空時該組不生效。</string>
+    <string name="crown_smart_hide_hint">在選按鍵的面板右上角可切換「包含清單」或「排除清單」：包含＝只顯示清單裡的按鍵、其餘隱藏；排除＝只隱藏清單裡的按鍵、其餘顯示。清單為空時該組不生效。</string>
     <string name="crown_smart_hide_select_locked">鎖定時顯示（%1$d）</string>
     <string name="crown_smart_hide_select_unlocked">解鎖時顯示（%1$d）</string>
     <string name="crown_smart_hide_hide_locked">鎖定時隱藏（%1$d）</string>
     <string name="crown_smart_hide_hide_unlocked">解鎖時隱藏（%1$d）</string>
-    <string name="crown_smart_hide_exclude_locked">鎖定時用排除清單</string>
-    <string name="crown_smart_hide_exclude_unlocked">解鎖時用排除清單</string>
     <string name="crown_smart_hide_part_locked_include">鎖定時顯示 %1$d 個</string>
     <string name="crown_smart_hide_part_locked_exclude">鎖定時隱藏 %1$d 個</string>
     <string name="crown_smart_hide_part_unlocked_include">解鎖時顯示 %1$d 個</string>
@@ -1414,4 +1412,10 @@
     <string name="toast_smart_mouse_mode_enabled">已開啟智慧滑鼠模式</string>
     <string name="toast_smart_mouse_mode_disabled">已關閉智慧滑鼠模式</string>
     <string name="crown_select_on_screen">在螢幕上選擇</string>
+    <string name="crown_switch_stick_to">切換為 %1$s</string>
+    <string name="crown_stick_type_analog">手把搖桿</string>
+    <string name="crown_stick_type_analog_hidden">隱藏式手把搖桿</string>
+    <string name="crown_stick_type_digital">按鍵搖桿</string>
+    <string name="crown_stick_type_digital_hidden">隱藏式按鍵搖桿</string>
+    <string name="crown_smart_hide_exclude_toggle">排除清單</string>
 </resources>

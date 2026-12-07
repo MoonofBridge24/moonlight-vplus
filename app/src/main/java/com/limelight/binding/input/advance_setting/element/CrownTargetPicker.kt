@@ -37,7 +37,9 @@ object CrownTargetPicker {
         selectedIds: Set<Long>,
         describe: (Element) -> String,
         onApply: (Set<Long>) -> Unit,
-        onScreenSelect: ((Set<Long>) -> Unit)? = null
+        onScreenSelect: ((Set<Long>) -> Unit)? = null,
+        excludeState: Boolean = false,
+        onExcludeChanged: ((Boolean) -> Unit)? = null
     ) {
         val density = context.resources.displayMetrics.density
         fun dp(value: Int): Int = (value * density + 0.5f).toInt()
@@ -143,6 +145,37 @@ object CrownTargetPicker {
         val dialogLayout = LinearLayout(context)
         dialogLayout.orientation = LinearLayout.VERTICAL
         dialogLayout.setPadding(dp(16), dp(8), dp(16), 0)
+        val excludeListener = onExcludeChanged
+        if (excludeListener != null) {
+            // 排除列表开关放在面板右上角：勾选的是「要隐藏/不影响」的那一组时直接在这里切
+            val excludeSwitch = AppSwitchView(context)
+            excludeSwitch.text = ""
+            excludeSwitch.isChecked = excludeState
+            excludeSwitch.minimumWidth = dp(56)
+            excludeSwitch.minimumHeight = switchHeight
+            excludeSwitch.background = null
+            excludeSwitch.isClickable = false
+            excludeSwitch.isFocusable = false
+            AppSwitchStyle.apply(excludeSwitch)
+
+            val excludeLabel = TextView(context)
+            excludeLabel.text = context.getString(R.string.crown_smart_hide_exclude_toggle)
+            excludeLabel.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
+            excludeLabel.setTextColor(ContextCompat.getColor(context, R.color.app_dialog_text_secondary))
+            excludeLabel.setPadding(dp(8), dp(6), dp(8), dp(6))
+
+            val excludeRow = LinearLayout(context)
+            excludeRow.orientation = LinearLayout.HORIZONTAL
+            excludeRow.gravity = Gravity.END or Gravity.CENTER_VERTICAL
+            excludeRow.addView(excludeLabel, LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+            excludeRow.addView(excludeSwitch, LinearLayout.LayoutParams(dp(56), switchHeight))
+            excludeRow.setOnClickListener {
+                excludeSwitch.isChecked = !excludeSwitch.isChecked
+                excludeListener(excludeSwitch.isChecked)
+            }
+            dialogLayout.addView(excludeRow)
+        }
         val buttonParams = LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
         buttonParams.bottomMargin = dp(4)

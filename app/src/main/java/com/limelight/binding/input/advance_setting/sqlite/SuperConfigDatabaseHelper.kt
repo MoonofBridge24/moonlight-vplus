@@ -37,7 +37,14 @@ class SuperConfigDatabaseHelper(context: Context?) :
         @SerializedName("settings") var settings: String,
         @SerializedName("elements") var elements: String,
         @SerializedName("md5") var md5: String = MathUtils.computeMD5(version.toString() + settings + elements)
-    )
+    ) {
+        /**
+         * 智能隐藏设置（可选字段）。新版导出会带上，旧版本读到时直接忽略，
+         * 所以 md5 只按 version + settings + elements 计算，跨版本都能通过校验。
+         */
+        @SerializedName("smartHide")
+        var smartHide: String? = null
+    }
 
     inner class ContentValuesSerializer : JsonSerializer<ContentValues>, JsonDeserializer<ContentValues> {
         override fun serialize(src: ContentValues, typeOfSrc: Type, context: JsonSerializationContext): JsonElement =
@@ -405,7 +412,10 @@ class SuperConfigDatabaseHelper(context: Context?) :
             if (cursor.moveToFirst()) cursor.readContentValues() else ContentValues()
         }
         val gson = configGson()
-        return gson.toJson(ExportFile(DATABASE_VERSION, gson.toJson(settings), gson.toJson(elements.toTypedArray())))
+        val exportFile = ExportFile(DATABASE_VERSION, gson.toJson(settings), gson.toJson(elements.toTypedArray()))
+        // 智能隐藏跟着配置一起导出；旧版本读到这个字段会忽略，导入不受影响
+        exportFile.smartHide = SmartHideSettings(appContext).exportState(configId)
+        return gson.toJson(exportFile)
     }
 
     fun importConfig(configString: String): Int = importConfig(configString, false)
@@ -433,7 +443,8 @@ class SuperConfigDatabaseHelper(context: Context?) :
         }
         val committed = writeConfigTransaction {
             val newConfigId = insertNewConfig(settings)
-            insertImportedElements(newConfigId, elements)
+            val idMapping = insertImportedElements(newConfigId, elements)
+            SmartHideSettings(appContext).importState(newConfigId, exportFile.smartHide, idMapping)
         }
         return if (committed) 0 else -1
     }
@@ -456,7 +467,9 @@ class SuperConfigDatabaseHelper(context: Context?) :
         }
         val committed = writeConfigTransaction {
             check(existConfigId in queryAllConfigIds()) { "Crown merge target no longer exists" }
-            insertImportedElements(existConfigId, elements)
+            val idMapping = insertImportedElements(existConfigId, elements)
+            // 合并时把分享包里的智能隐藏条目并进现有配置
+            SmartHideSettings(appContext).importState(existConfigId, exportFile.smartHide, idMapping, merge = true)
         }
         return if (committed) 0 else -1
     }
