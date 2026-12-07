@@ -68,6 +68,7 @@ import com.limelight.binding.input.KeyboardTranslator
 import com.limelight.binding.input.MenuAxisNavigationState
 import com.limelight.binding.input.advance_setting.KeyboardKeyPickerController
 import com.limelight.binding.input.advance_setting.config.PageConfigController
+import com.limelight.binding.input.advance_setting.element.ElementController
 import com.limelight.nvstream.NvConnection
 import com.limelight.nvstream.http.NvApp
 import com.limelight.perfhud.PerfHudDensity
@@ -1062,14 +1063,20 @@ class GameMenu(
      */
     private fun openCrownProfilesDirectly() {
         val controllerManager = game.controllerManager ?: return
-        runCrownHeaderAction {
-            game.setcurrentBackKeyMenu(Game.BackKeyMenuMode.NO_MENU_LOCKED)
-            controllerManager.pageConfigController?.open()
-        }
+        dismissCrownMenuForGesture()
+        game.setcurrentBackKeyMenu(Game.BackKeyMenuMode.NO_MENU_LOCKED)
+        controllerManager.pageConfigController?.open()
     }
 
     /**
-     * 长按右上角王冠：直接进入编辑按钮界面，等同于「王冠功能 → 编辑模式」。
+     * 长按右上角王冠：直接进入编辑按钮界面。
+     *
+     * 走的是王冠超级菜单里那个一直在用的「编辑模式」路径（PageSuperMenuController）：
+     * enterEditMode() 只负责把编辑网格挂上屏，翻到编辑面板的那次 returnOperation()
+     * 必须 post 到下一个消息周期。同步调用会在 pageNull 的进场动画还没结束时
+     * 就去关它并 addView(pageEdit)，容器里既有在退场的页又有要进场的页——
+     * 结果就是编辑网格上了屏、面板没翻出来，touchController 已被关、
+     * 返回键菜单又被置成 NO_MENU，屏幕上再没有任何可点或可退的入口。
      */
     private fun openCrownEditModeDirectly() {
         if (!game.isCrownFeatureEnabled) {
@@ -1077,31 +1084,37 @@ class GameMenu(
             return
         }
         val controllerManager = game.controllerManager ?: return
-        val sourceDevice = device
-        runCrownHeaderAction {
-            game.toggleBackKeyMenuType()
-            game.setcurrentBackKeyMenu(Game.BackKeyMenuMode.NO_MENU)
-            controllerManager.elementController?.enterEditMode {
-                game.reopenCrownGameMenu(sourceDevice)
-            }
-            controllerManager.superPagesController?.let { superPagesController ->
+        val elementController = controllerManager.elementController ?: return
+        dismissCrownMenuForGesture()
+        elementController.enterEditMode()
+        val superPagesController = controllerManager.superPagesController
+        val mainHandler = Handler(Looper.getMainLooper())
+        if (superPagesController != null) {
+            mainHandler.post {
                 if (superPagesController.pageNow === superPagesController.pageNull) {
                     superPagesController.returnOperation()
                 }
             }
         }
+        // 兜底：万一编辑面板还是没翻上来，就退回普通模式并把返回键菜单还回去，
+        // 宁可提示失败，也不留「touch 关着 + 返回键没菜单 + 面板不出现」的死局。
+        mainHandler.postDelayed({
+            if (!elementController.isEditPageShowing()) {
+                elementController.changeMode(ElementController.Mode.Normal)
+                game.setcurrentBackKeyMenu(Game.BackKeyMenuMode.GAME_MENU)
+                Toast.makeText(game, R.string.crown_edit_mode_failed, Toast.LENGTH_LONG).show()
+            }
+        }, 600L)
     }
 
     /**
-     * 王冠图标上的手势动作要先收起菜单，再在窗口焦点交还后执行，
-     * 否则配置页 / 编辑模式会和菜单抢同一个输入态。
+     * 手势动作开始前先收起 Game Menu：配置页与编辑面板都在王冠浮层里，
+     * 菜单不关的话两者会抢同一块输入区域。
      */
-    private fun runCrownHeaderAction(action: () -> Unit) {
+    private fun dismissCrownMenuForGesture() {
         val dialog = activeDialog
         if (dialog != null && dialog.isShowing) {
-            gameFocusActionRunner.dismissThenRun(Runnable(dialog::dismiss), Runnable { action() })
-        } else {
-            action()
+            dialog.dismiss()
         }
     }
 

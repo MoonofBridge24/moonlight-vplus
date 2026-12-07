@@ -1414,4 +1414,5 @@
     <string name="crown_stick_type_digital">按鍵搖桿</string>
     <string name="crown_stick_type_digital_hidden">隱藏式按鍵搖桿</string>
     <string name="crown_smart_hide_exclude_toggle">排除清單</string>
+    <string name="crown_edit_mode_failed">王冠編輯模式沒能開啟，已還原觸控</string>
 </resources>
