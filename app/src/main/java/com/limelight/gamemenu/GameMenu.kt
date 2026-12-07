@@ -1128,6 +1128,21 @@ class GameMenu(
         Toast.makeText(game, message, Toast.LENGTH_SHORT).show()
     }
 
+    /** V+ 菜单的「配置设置」直接显示当前配置名与按键数，点进去就是切换列表。 */
+    private fun crownProfileSubtitle(
+        controllerManager: com.limelight.binding.input.advance_setting.ControllerManager?
+    ): String {
+        val fallback = getString(R.string.crown_control_profiles_subtitle)
+        val configController = controllerManager?.pageConfigController ?: return fallback
+        return runCatching {
+            getString(
+                R.string.crown_menu_profile_summary,
+                configController.getCurrentConfigName(),
+                configController.getCurrentElementCount()
+            )
+        }.getOrDefault(fallback)
+    }
+
     private fun buildEnabledCrownFunctionOptions(controllerManager: com.limelight.binding.input.advance_setting.ControllerManager?): Array<MenuOption> {
         return listOfNotNull(
             createCrownOption(
@@ -1152,7 +1167,7 @@ class GameMenu(
             createCrownOption(
                 getString(R.string.game_menu_configure_settings),
                 "crown_profiles",
-                getString(R.string.crown_control_profiles_subtitle)
+                crownProfileSubtitle(controllerManager)
             ) {
                 controllerManager?.let { cm ->
                     game.setcurrentBackKeyMenu(Game.BackKeyMenuMode.NO_MENU_LOCKED)
