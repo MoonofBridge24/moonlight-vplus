@@ -297,32 +297,42 @@ class PageConfigController(private val controllerManager: ControllerManager, pri
         loadButtonVibrator()
         loadEnhancedTouch()
         controllerManager.elementController!!.loadAllElement(currentConfigId)
-        val headerSubtitle = pageConfig.findViewById<TextView>(R.id.crown_page_subtitle)
+        refreshProfileHeader()
+        if (currentConfigId == 0L) {
+            pageConfig.findViewById<View>(R.id.rename_config_button).setVisibility(View.GONE)
+            pageConfig.findViewById<View>(R.id.copy_config_button).setVisibility(View.GONE)
+            pageConfig.findViewById<View>(R.id.delete_config_button).setVisibility(View.GONE)
+        } else {
+            pageConfig.findViewById<View>(R.id.rename_config_button).setVisibility(View.VISIBLE)
+            pageConfig.findViewById<View>(R.id.copy_config_button).setVisibility(View.VISIBLE)
+            pageConfig.findViewById<View>(R.id.delete_config_button).setVisibility(View.VISIBLE)
+        }
+    }
+
+    /**
+     * 刷新页头与「当前配置」那一行的名称、按键数量和缩略图。
+     * 这两行以前只在 loadCurrentConfig 时写一次，若当时的配置还是空的（0 个按键），
+     * 之后加了按键再打开本页依旧显示 0，必须重连才会刷新；现在每次打开页面都重新读库。
+     */
+    private fun refreshProfileHeader() {
         val currentName = getCurrentConfigName()
-        headerSubtitle.text = currentName
-        headerSubtitle.visibility = View.VISIBLE
+        pageConfig.findViewById<TextView>(R.id.crown_page_subtitle).apply {
+            text = currentName
+            visibility = View.VISIBLE
+        }
         selectedProfileName.text = currentName
         selectedProfileSummary.text = context.getString(
             R.string.crown_menu_profile_summary,
             currentName,
             getCurrentElementCount())
-        if (selectedProfileThumbnail != null) {
-            var preview: CrownProfileShareManager.ProfilePreview? = null
-            try {
-                preview = CrownProfileShareManager.parsePreview(
-                    controllerManager.superConfigDatabaseHelper!!.exportConfig(currentConfigId), null)
-            } catch (ignored: RuntimeException) {
-                // Keep the empty preview state for legacy profiles without layout data.
-            }
-            selectedProfileThumbnail.bind(preview)
+        var preview: CrownProfileShareManager.ProfilePreview? = null
+        try {
+            preview = CrownProfileShareManager.parsePreview(
+                controllerManager.superConfigDatabaseHelper!!.exportConfig(currentConfigId), null)
+        } catch (ignored: RuntimeException) {
+            // Keep the empty preview state for legacy profiles without layout data.
         }
-        if (currentConfigId == 0L) {
-            pageConfig.findViewById<View>(R.id.rename_config_button).setVisibility(View.GONE)
-            pageConfig.findViewById<View>(R.id.delete_config_button).setVisibility(View.GONE)
-        } else {
-            pageConfig.findViewById<View>(R.id.rename_config_button).setVisibility(View.VISIBLE)
-            pageConfig.findViewById<View>(R.id.delete_config_button).setVisibility(View.VISIBLE)
-        }
+        selectedProfileThumbnail.bind(preview)
     }
 
     private fun loadMouseEnable() {
@@ -623,6 +633,7 @@ class PageConfigController(private val controllerManager: ControllerManager, pri
     }
 
     fun open() {
+        refreshProfileHeader()
         showConfigSection(CONFIG_SECTION_LAYOUT)
         controllerManager.superPagesController!!.openNewPage(pageConfig, fitToViewport = true)
         pageConfig.post {
