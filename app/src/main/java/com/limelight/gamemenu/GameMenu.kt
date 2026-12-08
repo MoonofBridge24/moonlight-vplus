@@ -1168,7 +1168,10 @@ class GameMenu(
                 LimeLog.info("CrownGesture: enterEditMode, pageNow=" + crownPageNowTag(controllerManager.superPagesController))
                 val superPagesController = controllerManager.superPagesController
                 crownGestureTrace("3 进编辑模式,pageNow=" + crownPageNowTag(superPagesController))
-                elementController.enterEditMode(landOnEditPage = true)
+                elementController.enterEditMode(
+                    landOnEditPage = true,
+                    onReturnToCrownMenu = { game.reopenCrownGameMenu(device) }
+                )
                 val mainHandler = Handler(Looper.getMainLooper())
                 crownGestureTrace(
                     "4 编辑页已调用,editShown=" + elementController.isEditPageShowing() +
@@ -1184,14 +1187,13 @@ class GameMenu(
                         elementController.ensureEditPageShown()
                     }
                 }, 350L)
-                // 兜底：还是没上去就退回普通模式并把返回键菜单还回去，
-                // 宁可提示失败，也不留「touch 关着 + 返回键没菜单 + 面板不出现」的死局。
+                // 兜底：还是没上去就退回普通模式并提示，不留「touch 关着 + 面板不出现」的死局。
+                // 返回键菜单不在这里改——这个入口本来就不许碰它。
                 mainHandler.postDelayed({
                     if (!elementController.isEditPageShowing()) {
                         LimeLog.warning("CrownGesture: edit page not shown, bail out. mode=" + elementController.getMode())
                         crownGestureTrace("6 面板仍未出现,退回普通模式")
                         elementController.changeMode(ElementController.Mode.Normal)
-                        game.setcurrentBackKeyMenu(Game.BackKeyMenuMode.GAME_MENU)
                         Toast.makeText(game, R.string.crown_edit_mode_failed, Toast.LENGTH_LONG).show()
                     } else {
                         LimeLog.info("CrownGesture: edit page shown")

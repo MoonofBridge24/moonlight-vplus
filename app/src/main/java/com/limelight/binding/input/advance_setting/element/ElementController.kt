@@ -78,6 +78,7 @@ class ElementController(private val controllerManager: ControllerManager, layout
     private var elementsLayout: FrameLayout = layout
     private var mode: Mode = Mode.Normal
     private var returnToGameMenuAfterEdit: (() -> Unit)? = null
+    private var returnToCrownMenuAfterEdit: (() -> Unit)? = null
     private var pageEdit: SuperPageLayout
     private val bottomViewAmount: Int
     private var editGridView: EditGridView
@@ -392,8 +393,16 @@ class ElementController(private val controllerManager: ControllerManager, layout
     private fun exitCrownEditMode() {
         if (mode !== Mode.Edit) return
         val returnToGameMenu = returnToGameMenuAfterEdit
+        val returnToCrownMenu = returnToCrownMenuAfterEdit
         returnToGameMenuAfterEdit = null
+        returnToCrownMenuAfterEdit = null
         changeMode(Mode.Normal)
+        if (returnToCrownMenu != null) {
+            // 从王冠图标进来的这条路径：不碰返回键菜单，收掉页栈后回到 V+ Game Menu 的王冠面板。
+            controllerManager.pageSuperMenuController!!.open()
+            returnToCrownMenu()
+            return
+        }
         controllerManager.pageSuperMenuController!!.open()
         val pages = controllerManager.superPagesController!!
         if (returnToGameMenu != null) {
@@ -1655,9 +1664,15 @@ class ElementController(private val controllerManager: ControllerManager, layout
      *
      * [landOnEditPage] 直接把编辑面板翻上来，不走 pageNull 中转：从中转退出来时要用
      * 一次额外的 returnOperation() 才落到编辑页，从手势进来时那一步会被别的翻页抢掉。
+     * [onReturnToCrownMenu] 退出编辑时的去向；传了它就不会动返回键菜单，直接回到王冠菜单面板。
      */
-    fun enterEditMode(landOnEditPage: Boolean = false, onReturnToGameMenu: (() -> Unit)? = null) {
+    fun enterEditMode(
+        landOnEditPage: Boolean = false,
+        onReturnToCrownMenu: (() -> Unit)? = null,
+        onReturnToGameMenu: (() -> Unit)? = null
+    ) {
         returnToGameMenuAfterEdit = onReturnToGameMenu
+        returnToCrownMenuAfterEdit = onReturnToCrownMenu
         changeMode(Mode.Edit)
         if (landOnEditPage) {
             openEditPageDirectly()
