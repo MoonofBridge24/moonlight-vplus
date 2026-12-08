@@ -1089,13 +1089,13 @@ class GameMenu(
         val controllerManager = game.controllerManager ?: return
         val elementController = controllerManager.elementController ?: return
         runCrownGestureAction {
-            LimeLog.info("CrownGesture: enterEditMode, pageNow=" + superPagesControllerPageName(controllerManager))
+            LimeLog.info("CrownGesture: enterEditMode, pageNow=" + crownPageNowTag(controllerManager.superPagesController))
             elementController.enterEditMode()
             val superPagesController = controllerManager.superPagesController
             val mainHandler = Handler(Looper.getMainLooper())
             if (superPagesController != null) {
                 mainHandler.post {
-                    LimeLog.info("CrownGesture: afterPost pageNow=" + superPagesControllerPageName(controllerManager))
+                    LimeLog.info("CrownGesture: afterPost pageNow=" + crownPageNowTag(superPagesController))
                     if (superPagesController.pageNow === superPagesController.pageNull) {
                         superPagesController.returnOperation()
                     }
@@ -1123,13 +1123,11 @@ class GameMenu(
         }
     }
 
-    private fun superPagesControllerPageName(
-        controllerManager: com.limelight.binding.input.ControllerManager
+    private fun crownPageNowTag(
+        superPagesController: com.limelight.binding.input.advance_setting.superpage.SuperPagesController?
     ): String {
-        val superPagesController = controllerManager.superPagesController ?: return "null-controller"
-        val pageNow = superPagesController.pageNow
-        return pageNow?.javaClass?.simpleName + "@" + Integer.toHexString(System.identityHashCode(pageNow)) +
-            ",parented=" + (pageNow?.parent != null)
+        val pageNow = superPagesController?.pageNow ?: return "none"
+        return Integer.toHexString(System.identityHashCode(pageNow)) + ",parented=" + (pageNow.parent != null)
     }
 
     /**

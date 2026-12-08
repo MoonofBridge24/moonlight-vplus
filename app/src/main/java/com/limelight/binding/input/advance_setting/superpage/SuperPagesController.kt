@@ -123,7 +123,7 @@ class SuperPagesController(
         // 目标页若还挂在别的父容器上（上一次退场动画没走完），先摘干净，
         // 否则 addView 会抛 IllegalStateException，整个翻页就断在这一步。
         (openingPage!!.parent as? ViewGroup)?.let { staleParent ->
-            android.util.Log.w("CrownPages", "detach opening page from stale parent: ${openingPage!!.javaClass.simpleName}")
+            android.util.Log.w("CrownPages", "detach opening page from stale parent: ${openingPage!!::class.java.simpleName}")
             staleParent.removeView(openingPage)
         }
         superPagesBox.addView(openingPage, layoutParams)
