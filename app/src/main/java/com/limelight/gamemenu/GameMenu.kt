@@ -63,6 +63,7 @@ import com.limelight.LimeLog
 import com.limelight.QuickActionRegistry
 import com.limelight.R
 import com.limelight.StreamActionExecutor
+import com.limelight.binding.input.advance_setting.element.ElementController
 import com.limelight.binding.input.GameInputDevice
 import com.limelight.binding.input.KeyboardTranslator
 import com.limelight.binding.input.MenuAxisNavigationState
@@ -231,6 +232,9 @@ class GameMenu(
     // 当前激活的对话框（如果有）
     private var activeDialog: ComponentDialog? = null
     private var activeChildDialog: Dialog? = null
+
+    /** 王冠图标的手势动作：等 Game Menu 这层窗口真正关掉之后再执行。 */
+    private var pendingCrownGestureAction: (() -> Unit)? = null
     private var activeChildDismissKeyHandler: ((KeyEvent) -> Boolean)? = null
     private var activeComposeView: ComposeView? = null
     private var parentFocusRestoreRequestState: MutableIntState? = null
@@ -1060,31 +1064,86 @@ class GameMenu(
 
     /** 双击右上角王冠：打开切换配置界面，等同于「王冠功能 → 配置设置」。 */
     private fun openCrownProfilesDirectly() {
-        runCrownGesture { openCrownProfilesPage(game.controllerManager) }
+        if (!game.isCrownFeatureEnabled) {
+            Toast.makeText(game, getString(R.string.crown_mode_normal), Toast.LENGTH_SHORT).show()
+            return
+        }
+        val controllerManager = game.controllerManager ?: return
+        // 手势回调跑在触摸事件分发里，别在这一帧同步动窗口：排到下一条消息再开始。
+        Handler(Looper.getMainLooper()).post {
+            // 顺序照抄菜单里「配置设置」那一项：先开页面，再把菜单关掉。
+            game.setcurrentBackKeyMenu(Game.BackKeyMenuMode.NO_MENU_LOCKED)
+            controllerManager.pageConfigController?.open()
+            // 翻页动画可能被打断，半秒后确认页面已经摆进可视区。
+            Handler(Looper.getMainLooper()).postDelayed({
+                controllerManager.superPagesController?.ensurePageVisible()
+            }, 350L)
+            dismissCrownMenuAfterGesture()
+        }
     }
 
-    /** 长按右上角王冠：直接进入编辑按钮界面。 */
+    /** 长按右上角王冠：直接进入编辑按键布局页，退出后回到 V+ Game Menu 的王冠面板。 */
     private fun openCrownEditModeDirectly() {
         if (!game.isCrownFeatureEnabled) {
             Toast.makeText(game, getString(R.string.crown_mode_normal), Toast.LENGTH_SHORT).show()
             return
         }
-        runCrownGesture { openCrownEditMode(game.controllerManager) }
+        val controllerManager = game.controllerManager ?: return
+        val elementController = controllerManager.elementController ?: return
+        Handler(Looper.getMainLooper()).post {
+            runCrownGestureAction {
+                elementController.enterEditMode(
+                    landOnEditPage = true,
+                    onReturnToCrownMenu = { game.reopenCrownGameMenu(device) }
+                )
+                val mainHandler = Handler(Looper.getMainLooper())
+                // 翻页动画可能被上一次被打断的切换抢掉，补一次。
+                mainHandler.postDelayed({
+                    if (!elementController.isEditPageShowing()) {
+                        elementController.ensureEditPageShown()
+                    }
+                }, 350L)
+                // 还是没上来就退回普通模式并提示，不留「touch 关着 + 面板不出现」的死局。
+                mainHandler.postDelayed({
+                    if (!elementController.isEditPageShowing()) {
+                        elementController.changeMode(ElementController.Mode.Normal)
+                        Toast.makeText(game, R.string.crown_edit_mode_failed, Toast.LENGTH_LONG).show()
+                    }
+                }, 1000L)
+            }
+        }
+    }
+
+    /** 菜单还开着就先关掉；窗口移除排到这一帧之后，不和当前触摸流抢。 */
+    private fun dismissCrownMenuAfterGesture() {
+        val dialog = activeDialog
+        if (dialog != null && dialog.isShowing) {
+            dialog.window?.decorView?.post { dialog.dismiss() }
+        }
     }
 
     /**
-     * 手势回调跑在触摸事件分发里（长按触发时手指还没抬起），这时候同步移除 Game Menu
-     * 那层窗口，会让输入系统和窗口移除互相等待，整屏输入一起停住。所以动作排到下一条
-     * 消息，窗口移除再往后排一帧；动作内容与菜单里对应项完全一致。
+     * 王冠图标上的手势不能边退场边执行：Game Menu 是独立窗口，它那层还压在最上面时切进
+     * 编辑模式，编辑网格已经上屏却全被挡住，看起来就是「面板卡在前台、什么都点不到」。
+     * 所以先把动作排队，等 OnDismiss 里清理完再跑。
      */
-    private fun runCrownGesture(action: () -> Unit) {
-        Handler(Looper.getMainLooper()).post {
+    private fun runCrownGestureAction(action: () -> Unit) {
+        val dialog = activeDialog
+        if (dialog == null || !dialog.isShowing) {
             action()
-            val dialog = activeDialog
-            if (dialog != null && dialog.isShowing) {
-                dialog.window?.decorView?.post { dialog.dismiss() }
-            }
+            return
         }
+        pendingCrownGestureAction = action
+        dialog.window?.decorView?.post { dialog.dismiss() }
+        // dismiss 万一没走到 OnDismiss，兜底补一次，别让动作丢掉。
+        Handler(Looper.getMainLooper()).postDelayed({
+            val pending = pendingCrownGestureAction ?: return@postDelayed
+            pendingCrownGestureAction = null
+            if (dialog.isShowing) dialog.dismiss()
+            activeChildDialog?.dismiss()
+            activeChildDialog = null
+            pending()
+        }, 900L)
     }
 
     /** 「配置设置」：收起返回键菜单，切到配置页。 */
@@ -1097,9 +1156,10 @@ class GameMenu(
     /** 「编辑模式」：进编辑态并把编辑面板翻上来，退出编辑时回到 V+ 菜单。 */
     private fun openCrownEditMode(controllerManager: ControllerManager?) {
         controllerManager ?: return
+        val elementController = controllerManager.elementController ?: return
         game.toggleBackKeyMenuType()
         game.setcurrentBackKeyMenu(Game.BackKeyMenuMode.NO_MENU)
-        controllerManager.elementController?.enterEditMode { game.reopenCrownGameMenu(device) }
+        elementController.enterEditMode { game.reopenCrownGameMenu(device) }
         controllerManager.superPagesController?.let { superPagesController ->
             if (superPagesController.pageNow === superPagesController.pageNull) {
                 superPagesController.returnOperation()
@@ -1702,6 +1762,12 @@ class GameMenu(
             onDismiss(this)
             // A zone switch made under this menu is only visible once it closes.
             game.screenDs5Touchpad.revealPending()
+            // 王冠图标排队的手势动作：到这里菜单窗口已经移除、输入态也交还，才允许跑。
+            val pendingGestureAction = pendingCrownGestureAction
+            pendingCrownGestureAction = null
+            if (pendingGestureAction != null) {
+                Handler(Looper.getMainLooper()).post(pendingGestureAction)
+            }
         }
 
         dialog.show()

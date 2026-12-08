@@ -78,6 +78,7 @@ class ElementController(private val controllerManager: ControllerManager, layout
     private var elementsLayout: FrameLayout = layout
     private var mode: Mode = Mode.Normal
     private var returnToGameMenuAfterEdit: (() -> Unit)? = null
+    private var returnToCrownMenuAfterEdit: (() -> Unit)? = null
     private var pageEdit: SuperPageLayout
     private val bottomViewAmount: Int
     private var editGridView: EditGridView
@@ -392,8 +393,16 @@ class ElementController(private val controllerManager: ControllerManager, layout
     private fun exitCrownEditMode() {
         if (mode !== Mode.Edit) return
         val returnToGameMenu = returnToGameMenuAfterEdit
+        val returnToCrownMenu = returnToCrownMenuAfterEdit
         returnToGameMenuAfterEdit = null
+        returnToCrownMenuAfterEdit = null
         changeMode(Mode.Normal)
+        if (returnToCrownMenu != null) {
+            // 从王冠图标进来的这条路径：不碰返回键菜单，收掉页栈后回到 V+ Game Menu 的王冠面板。
+            controllerManager.pageSuperMenuController!!.open()
+            returnToCrownMenu()
+            return
+        }
         controllerManager.pageSuperMenuController!!.open()
         val pages = controllerManager.superPagesController!!
         if (returnToGameMenu != null) {
@@ -1650,11 +1659,45 @@ class ElementController(private val controllerManager: ControllerManager, layout
     val currentEditingPage: SuperPageLayout
         get() = controllerManager.superPagesController!!.pageNow
 
-    /** Starts a new edit session; reopening a detail page does not change its return destination. */
-    fun enterEditMode(onReturnToGameMenu: (() -> Unit)? = null) {
+    /**
+     * Starts a new edit session; reopening a detail page does not change its return destination.
+     *
+     * [landOnEditPage] 直接把编辑面板翻上来，不走 pageNull 中转：从中转退出来时要用
+     * 一次额外的 returnOperation() 才落到编辑页，从手势进来时那一步会被别的翻页抢掉。
+     * [onReturnToCrownMenu] 退出编辑时的去向；传了它就不会动返回键菜单，直接回到王冠菜单面板。
+     */
+    fun enterEditMode(
+        landOnEditPage: Boolean = false,
+        onReturnToCrownMenu: (() -> Unit)? = null,
+        onReturnToGameMenu: (() -> Unit)? = null
+    ) {
         returnToGameMenuAfterEdit = onReturnToGameMenu
+        returnToCrownMenuAfterEdit = onReturnToCrownMenu
         changeMode(Mode.Edit)
-        open()
+        if (landOnEditPage) {
+            openEditPageDirectly()
+        } else {
+            open()
+        }
+    }
+
+    /**
+     * 编辑面板是否真的翻上来了。enterEditMode() 只保证模式切换（touch 关闭、
+     * 编辑网格上屏），翻页是独立的一步，可能因为容器里还有在退场的页而没落地。
+     */
+    fun isEditPageShowing(): Boolean {
+        val superPagesController = controllerManager.superPagesController ?: return false
+        return superPagesController.pageNow === pageEdit && pageEdit.parent != null
+    }
+
+    /**
+     * 编辑面板因为翻页冲突没上来时补一次翻页。openNewPage 现在只在
+     * 目标页确实挂在容器里时才提前返回，所以这一步是幂等的。
+     */
+    fun ensureEditPageShown(): Boolean {
+        val superPagesController = controllerManager.superPagesController ?: return false
+        superPagesController.openNewPage(pageEdit)
+        return isEditPageShowing()
     }
 
     fun open() {
@@ -1671,6 +1714,27 @@ class ElementController(private val controllerManager: ControllerManager, layout
                 superPagesController.openNewPage(pageNull)
             }
         })
+        pageEdit.post {
+            val scrollView = pageEdit.findViewById<View>(R.id.page_edit_scroll)
+            if (scrollView != null) scrollView.scrollTo(0, 0)
+        }
+    }
+
+    /** 直接把编辑面板翻上来，不经过 pageNull 中转。 */
+    private fun openEditPageDirectly() {
+        val superPagesController = controllerManager.superPagesController!!
+        val pageNull = superPagesController.pageNull
+        pageNull.setPageReturnListener(object : SuperPageLayout.ReturnListener {
+            override fun returnCallBack() {
+                superPagesController.openNewPage(pageEdit)
+            }
+        })
+        pageEdit.setPageReturnListener(object : SuperPageLayout.ReturnListener {
+            override fun returnCallBack() {
+                superPagesController.openNewPage(pageNull)
+            }
+        })
+        superPagesController.openNewPage(pageEdit)
         pageEdit.post {
             val scrollView = pageEdit.findViewById<View>(R.id.page_edit_scroll)
             if (scrollView != null) scrollView.scrollTo(0, 0)

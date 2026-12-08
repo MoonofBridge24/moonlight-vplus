@@ -861,6 +861,7 @@
     <string name="crown_toggle_button">王冠</string>
     <string name="crown_mode_normal">王冠关闭</string>
     <string name="crown_mode_crown">王冠开启</string>
+    <string name="crown_edit_mode_failed">王冠编辑模式没能打开，已恢复触摸</string>
     <string name="crown_switch_to_normal">关闭王冠</string>
     <string name="crown_switch_to_crown">启用王冠</string>
     <string name="game_menu_crown_function">王冠</string>
@@ -892,7 +893,7 @@
     <string name="crown_config_segment_touch">触控</string>
     <string name="crown_config_segment_feedback">振动</string>
     <string name="crown_menu_settings_summary">触控灵敏度、滚轮速度、震动</string>
-    <string name="crown_menu_exit_crown">关闭王冠</string>
+    <string name="crown_menu_exit_crown">退出王冠配置</string>
     <string name="crown_menu_edit_layout">编辑布局</string>
 
     <!-- External display -->
