@@ -358,10 +358,17 @@ class GameMenu(
 
     private fun crownProbe(): String {
         val controllerManager = game.controllerManager
+        val superPagesController = controllerManager?.superPagesController
+        val page = superPagesController?.pageNow
         return "focus=" + game.hasWindowFocus() +
             ",dialogShowing=" + (activeDialog?.isShowing == true) +
             ",mode=" + controllerManager?.elementController?.getMode() +
-            ",pageNow=" + crownPageNowTag(controllerManager?.superPagesController)
+            ",pageNow=" + crownPageNowTag(superPagesController) +
+            ",x=" + (page?.x ?: -1f) +
+            ",size=" + (page?.width ?: -1) + "x" + (page?.height ?: -1) +
+            ",vis=" + (page?.visibility ?: -1) +
+            ",shown=" + (page?.isShown == true) +
+            ",box=" + (superPagesController?.boxWidth() ?: -1)
     }
 
     private fun crownGestureTrace(step: String) {
@@ -1109,6 +1116,23 @@ class GameMenu(
             crownGestureTrace(
                 "4 配置页已调用,pageNow=" + crownPageNowTag(controllerManager.superPagesController)
             )
+            val superPagesController = controllerManager.superPagesController
+            if (superPagesController != null) {
+                val mainHandler = Handler(Looper.getMainLooper())
+                for (delayMs in longArrayOf(150L, 350L, 700L, 1200L)) {
+                    mainHandler.postDelayed({
+                        val page = superPagesController.pageNow
+                        if (page === superPagesController.pageNull) return@postDelayed
+                        val before = "x=" + page.x + ",size=" + page.width + "x" + page.height +
+                            ",box=" + superPagesController.boxWidth() + ",shown=" + page.isShown
+                        val moved = superPagesController.ensurePageVisible(page)
+                        crownGestureTrace(
+                            "5 校正 " + delayMs + "ms 前[" + before + "] moved=" + moved +
+                                " 后[x=" + page.x + ",size=" + page.width + ",shown=" + page.isShown + "]"
+                        )
+                    }, delayMs)
+                }
+            }
             val dialog = activeDialog
             if (dialog != null && dialog.isShowing) {
                 dialog.window?.decorView?.post { dialog.dismiss() }

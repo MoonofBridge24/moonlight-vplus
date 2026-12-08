@@ -159,6 +159,26 @@ class SuperPagesController(
         pageNow.pageReturn()
     }
 
+    fun boxWidth(): Int = superPagesBox.width
+
+    /**
+     * 页面已经挂进容器，却停在屏幕外（进场动画没跑完 / 容器宽度当时还是 0）时，把它摆回可见位置。
+     * 返回是否真的挪动过。
+     */
+    fun ensurePageVisible(page: SuperPageLayout = pageNow): Boolean {
+        if (page !== pageNow || page.parent !== superPagesBox) return false
+        if (superPagesBox.width <= 0) return false
+        openingPage?.endAnimator()
+        closingPage?.endAnimator()
+        page.layoutParams = page.layoutParams.apply {
+            width = resolvePageWidth(page, page.fitToViewport)
+        }
+        val target = getVisiblePosition(page).toFloat()
+        val moved = page.x != target
+        page.x = target
+        return moved
+    }
+
     private fun getHidePosition(page: SuperPageLayout): Int {
         return if (boxPosition == BoxPosition.Right) {
             superPagesBox.width
