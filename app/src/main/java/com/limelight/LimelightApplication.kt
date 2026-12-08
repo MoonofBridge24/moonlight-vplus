@@ -7,6 +7,7 @@ import com.google.firebase.FirebaseApp
 import com.limelight.utils.AppTheme
 import com.limelight.binding.crypto.AndroidCryptoProvider
 import com.limelight.crash.CrashReporter
+import com.limelight.gamemenu.CrownLogExporter
 import com.limelight.utils.ConfigurationSyncScheduler
 
 /**
@@ -33,6 +34,8 @@ class LimelightApplication : Application() {
         CrashReporter.install(this)
         ConfigurationSyncScheduler.runNow(this)
         warmUpClientCertificate()
+        // 上一次会话如果留下王冠排查日志（.log），冷启动时搬到剪贴板，方便直接粘贴反馈。
+        CrownLogExporter.restoreLastRunLog(this)
     }
 
     /**

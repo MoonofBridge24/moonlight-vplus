@@ -354,6 +354,15 @@ class GameMenu(
     private val crownGestureTraceEnabled = true
     private var crownGestureTraceToast: Toast? = null
     private var crownGestureTraceLog = ""
+    private val crownWatchdog by lazy { CrownWatchdog(game) { crownProbe() } }
+
+    private fun crownProbe(): String {
+        val controllerManager = game.controllerManager
+        return "focus=" + game.hasWindowFocus() +
+            ",dialogShowing=" + (activeDialog?.isShowing == true) +
+            ",mode=" + controllerManager?.elementController?.getMode() +
+            ",pageNow=" + crownPageNowTag(controllerManager?.superPagesController)
+    }
 
     private fun crownGestureTrace(step: String) {
         if (!crownGestureTraceEnabled) return
@@ -362,6 +371,7 @@ class GameMenu(
         } else {
             crownGestureTraceLog + " → " + step
         }
+        crownWatchdog.mark(step)
         crownGestureTraceToast?.cancel()
         crownGestureTraceToast = Toast.makeText(game, "CG " + crownGestureTraceLog, Toast.LENGTH_LONG)
             .also { it.show() }
@@ -1088,6 +1098,7 @@ class GameMenu(
     private fun openCrownProfilesDirectly() {
         val controllerManager = game.controllerManager ?: return
         crownGestureTraceLog = ""
+        crownWatchdog.start("profiles")
         // 手势回调里不要直接动窗口：排到下一个消息周期再开始。
         Handler(Looper.getMainLooper()).post {
             // 顺序照抄菜单里「配置设置」那一项：先开页面，再把菜单关掉。
@@ -1122,6 +1133,7 @@ class GameMenu(
         val controllerManager = game.controllerManager ?: return
         val elementController = controllerManager.elementController ?: return
         crownGestureTraceLog = ""
+        crownWatchdog.start("edit")
         Handler(Looper.getMainLooper()).post {
             runCrownGestureAction {
                 LimeLog.info("CrownGesture: enterEditMode, pageNow=" + crownPageNowTag(controllerManager.superPagesController))
