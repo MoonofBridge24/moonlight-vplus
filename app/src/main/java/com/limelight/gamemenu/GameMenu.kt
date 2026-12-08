@@ -1181,7 +1181,9 @@ class GameMenu(
         pendingCrownGestureAction = action
         LimeLog.info("CrownGesture: queue action, dismissing menu")
         crownGestureTrace("1 排队等菜单关闭")
-        dialog.dismiss()
+        // 千万别在这次触摸分发里同步删窗口：系统一边等窗口移除、一边等输入结束，会直接锁死。
+        // 多排一帧再 dismiss，保证移除窗口时这条触摸流早已分发完。
+        dialog.window?.decorView?.post { dialog.dismiss() }
         // 兜底：dismiss 万一没走到 OnDismiss，等 900ms 自己补一次，绝不让动作丢掉。
         Handler(Looper.getMainLooper()).postDelayed({
             val pending = pendingCrownGestureAction ?: return@postDelayed

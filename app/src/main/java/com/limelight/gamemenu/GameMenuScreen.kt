@@ -1385,11 +1385,6 @@ private fun GameMenuHeader(
             // 单击要等过双击判定窗口才执行，否则一次双击会先白白开关一次王冠。
             val crownTapScope = rememberCoroutineScope()
             var pendingCrownToggle by remember { mutableStateOf<Job?>(null) }
-            // 长按不能在手还按着的时候直接执行：那一刻 Game Menu 的窗口正在处理这条触摸流，
-            // 立刻 dismiss 会让系统的输入分发等窗口移除、窗口移除又在等输入结束，直接把主线程锁死
-            // （表现就是「面板卡在上面、什么都点不动、但没有进程异常」）。
-            // 所以长按只记下要做什么，等手指抬起（或手势取消）再执行。
-            var crownLongPressAction by remember { mutableStateOf<(() -> Unit)?>(null) }
             val crownDoubleTapDelay = remember {
                 // android.view.ViewConfiguration 的 doubleTapTimeout 是静态方法，没有同名的实例属性
                 android.view.ViewConfiguration.getDoubleTapTimeout().toLong()
@@ -1409,15 +1404,6 @@ private fun GameMenuHeader(
                         crownShape
                     )
                     .gamepadFocusOutline(crownShape)
-                    .pointerInput(Unit) {
-                        awaitEachGesture {
-                            awaitFirstDown(requireUnconsumed = false)
-                            waitForUpOrCancellation()
-                            val longPressAction = crownLongPressAction
-                            crownLongPressAction = null
-                            longPressAction?.invoke()
-                        }
-                    }
                     .combinedClickable(
                         onClick = {
                             val pending = pendingCrownToggle
@@ -1436,7 +1422,7 @@ private fun GameMenuHeader(
                         onLongClick = {
                             pendingCrownToggle?.cancel()
                             pendingCrownToggle = null
-                            crownLongPressAction = { callbacks.onCrownEditButtons() }
+                            callbacks.onCrownEditButtons()
                         }
                     )
                     .padding(7.dp)
