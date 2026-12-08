@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="ui_control_thumb_outline">#26585B63</color>
     <color name="advance_setting_background">#4D464A</color>
@@ -19,14 +19,14 @@
     <color name="game_menu_card_background">#FFFFFFFF</color>
     <color name="game_menu_text_primary">#333333</color>
     <color name="game_menu_text_secondary">#666666</color>
-    <color name="game_menu_button_pressed">#FFFFF1F5</color>
+    <color name="game_menu_button_pressed">#FFEDEFF3</color>
     <!-- Controller diagnostics need a stronger neutral outline than menu chrome. -->
     <color name="controller_diag_outline">#FF504953</color>
-    <color name="controller_diag_control_surface">#FFF2E8ED</color>
-    <color name="game_menu_list_item_pressed">#FFFFF3F7</color>
+    <color name="controller_diag_control_surface">#FFEFF0F3</color>
+    <color name="game_menu_list_item_pressed">#FFF0F2F6</color>
     <color name="game_menu_list_item_focused">#F8F8F8</color>
     <color name="game_menu_list_item_border">#0D1D1B20</color>
-    <color name="game_menu_dialog_background">#FFFFF8F8</color>
+    <color name="game_menu_dialog_background">#FFFFFFFF</color>
     <color name="game_menu_opacity_popup_background">#E6F7F4F7</color>
     <color name="game_menu_dialog_border">#12FFFFFF</color>
     <color name="game_menu_list_item_normal">#FFFFFFFF</color>
@@ -76,7 +76,7 @@
     <color name="app_dialog_surface_elevated">#FFFFFBFE</color>
     <color name="app_dialog_surface_gradient_start">#FFFFFFFF</color>
     <color name="app_dialog_surface_gradient_center">#FFFFFBFE</color>
-    <color name="app_dialog_surface_gradient_end">#FFFDF7FB</color>
+    <color name="app_dialog_surface_gradient_end">#FFF6F7FA</color>
     <color name="app_dialog_surface_pressed">#142B2F35</color>
     <color name="app_dialog_outline">#1F1D1B20</color>
     <color name="app_dialog_outline_strong">#381D1B20</color>

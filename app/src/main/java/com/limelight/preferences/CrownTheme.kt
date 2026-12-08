@@ -4,9 +4,13 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.res.colorResource
 import androidx.compose.foundation.isSystemInDarkTheme
 import com.limelight.R
+import com.limelight.utils.appAccentColor
+import com.limelight.utils.appAccentSoftColor
 
 /**
  * Shared design tokens for the Crown Store Compose surfaces.
@@ -17,8 +21,9 @@ import com.limelight.R
 @Composable
 internal fun CrownTheme(content: @Composable () -> Unit) {
     val dark = isSystemInDarkTheme()
-    val primary = colorResource(R.color.ui_shell_accent)
-    val onPrimary = colorResource(R.color.crown_on_accent)
+    val primary = appAccentColor()
+    // 深强调色底上压白字，亮底压深墨，和 View 侧 UiHelper.onAccent 同一套判定。
+    val onPrimary = if (luminance(primary) > 0.45f) colorResource(R.color.ui_shell_text_primary) else Color.White
     val background = colorResource(R.color.settings_page_background)
     val surface = colorResource(R.color.ui_shell_surface_elevated)
     val surfaceVariant = colorResource(R.color.crown_surface_raised)
@@ -30,7 +35,7 @@ internal fun CrownTheme(content: @Composable () -> Unit) {
         darkColorScheme(
             primary = primary,
             onPrimary = onPrimary,
-            primaryContainer = colorResource(R.color.ui_shell_accent_soft),
+            primaryContainer = appAccentSoftColor(),
             onPrimaryContainer = onSurface,
             background = background,
             onBackground = onSurface,
@@ -45,7 +50,7 @@ internal fun CrownTheme(content: @Composable () -> Unit) {
         lightColorScheme(
             primary = primary,
             onPrimary = onPrimary,
-            primaryContainer = colorResource(R.color.ui_shell_accent_soft),
+            primaryContainer = appAccentSoftColor(),
             onPrimaryContainer = onSurface,
             background = background,
             onBackground = onSurface,

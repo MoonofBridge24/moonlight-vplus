@@ -32,6 +32,7 @@ import android.widget.Toast
 import androidx.appcompat.widget.SwitchCompat
 import androidx.core.content.ContextCompat
 import com.limelight.utils.AppDialogStyler
+import com.limelight.utils.UiHelper
 import com.limelight.utils.AppSwitchSpec
 import com.limelight.utils.AppSwitchStyle
 import com.limelight.utils.AppSwitchView
@@ -810,7 +811,7 @@ class ElementController(private val controllerManager: ControllerManager, layout
         fun paint(element: Element) {
             val id = element.elementId
             val chosen = id != null && selected.contains(id)
-            element.setEditColor(if (chosen) Element.EDIT_COLOR_SELECTED else Element.EDIT_COLOR_SELECT)
+            element.setEditColor(element.accentEditColor(if (chosen) 0xFF else 0xF0))
             element.invalidate()
         }
 
@@ -832,7 +833,7 @@ class ElementController(private val controllerManager: ControllerManager, layout
             override fun returnCallBack() {
                 for (element in elementList) {
                     element.setElementSelectedCallBack(null)
-                    element.setEditColor(Element.EDIT_COLOR_EDIT)
+                    element.setEditColor(element.accentEditColor(0xF0))
                     element.invalidate()
                 }
                 if (previousMode === Mode.Normal) {
@@ -1362,10 +1363,10 @@ class ElementController(private val controllerManager: ControllerManager, layout
         if (primary) {
             text.setTypeface(text.typeface, android.graphics.Typeface.BOLD)
         }
-        text.setTextColor(context.resources.getColor(if (primary)
-            R.color.crown_on_accent
+        text.setTextColor(if (primary)
+            UiHelper.onAccent(context)
         else
-            R.color.crown_text_secondary))
+            context.resources.getColor(R.color.crown_text_secondary))
         actionButton.addView(text)
         actionButton.setOnClickListener(listener)
         return actionButton
@@ -1768,7 +1769,7 @@ class ElementController(private val controllerManager: ControllerManager, layout
                 layoutParams.topMargin = 0
                 elementsLayout.addView(editGridView, bottomViewAmount, layoutParams)
                 for (element in elementList) {
-                    element.setEditColor(Element.EDIT_COLOR_EDIT)
+                    element.setEditColor(element.accentEditColor(0xF0))
                     element.invalidate()
                 }
             }
@@ -1777,7 +1778,7 @@ class ElementController(private val controllerManager: ControllerManager, layout
                 elementsLayout.removeView(editGridView)
                 this.mode = Mode.Select
                 for (element in elementList) {
-                    element.setEditColor(Element.EDIT_COLOR_SELECT)
+                    element.setEditColor(element.accentEditColor(0xFF))
                     element.invalidate()
                 }
             }
@@ -1788,9 +1789,9 @@ class ElementController(private val controllerManager: ControllerManager, layout
 
             // 我们仍然需要根据模式设置颜色
             if (mode === Mode.Edit) {
-                element.setEditColor(Element.EDIT_COLOR_EDIT)
+                element.setEditColor(element.accentEditColor(0xF0))
             } else if (mode === Mode.Select) {
-                element.setEditColor(Element.EDIT_COLOR_SELECT)
+                element.setEditColor(element.accentEditColor(0xFF))
             }
 
             element.invalidate()

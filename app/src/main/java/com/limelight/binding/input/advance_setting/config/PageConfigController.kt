@@ -21,6 +21,7 @@ import android.widget.Toast
 import androidx.appcompat.widget.SwitchCompat
 import com.limelight.utils.AppDialogStyler
 import com.limelight.utils.AppSwitchStyle
+import com.limelight.utils.UiHelper
 
 import com.limelight.Game // 确保导入 Game 类
 import com.limelight.R
@@ -106,6 +107,7 @@ class PageConfigController(private val controllerManager: ControllerManager, pri
         })
 
         // 退出王冠配置按钮
+        pageConfig.findViewById<View>(R.id.exit_crown_config_button)?.let { UiHelper.tintOnAccent(it) }
         pageConfig.findViewById<View>(R.id.exit_crown_config_button).setOnClickListener(object : View.OnClickListener {
             override fun onClick(v: View) {
                 // 一次性模式（NO_MENU_LOCKED）退出后回到游戏菜单，否则保持王冠模式

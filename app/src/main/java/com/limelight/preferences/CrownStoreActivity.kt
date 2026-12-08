@@ -2789,7 +2789,7 @@ class CrownStoreActivity : ThemedAppCompatActivity() {
         })
         content.addView(TextView(this).apply {
             text = getString(R.string.crown_store_detail_ready)
-            setTextColor(ContextCompat.getColor(context, R.color.ui_shell_accent))
+            setTextColor(UiHelper.accentColor(context))
             textSize = 11f
             setPadding(0, dp(4), 0, dp(10))
         })
@@ -2876,10 +2876,8 @@ class CrownStoreActivity : ThemedAppCompatActivity() {
                 // The primary button is solid accent and needs the on-accent ink;
                 // everything else keeps the regular text color.
                 setTextColor(
-                    ContextCompat.getColor(
-                        context,
-                        if (primary) R.color.crown_on_accent else R.color.crown_text_primary
-                    )
+                    if (primary) UiHelper.onAccent(context)
+                    else ContextCompat.getColor(context, R.color.crown_text_primary)
                 )
                 background = ContextCompat.getDrawable(
                     context,

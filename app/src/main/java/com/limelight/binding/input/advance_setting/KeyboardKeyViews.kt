@@ -12,6 +12,7 @@ import android.view.ViewGroup
 import android.widget.LinearLayout
 import androidx.core.content.ContextCompat
 import com.limelight.R
+import com.limelight.utils.UiHelper
 import kotlin.math.min
 import kotlin.math.roundToInt
 
@@ -32,7 +33,7 @@ internal class KeyboardKeyView(context: Context) : View(context) {
 
     private val primaryColor = ContextCompat.getColor(context, R.color.crown_text_primary)
     private val secondaryColor = ContextCompat.getColor(context, R.color.crown_text_secondary)
-    private val onAccentColor = ContextCompat.getColor(context, R.color.crown_on_accent)
+    private val onAccentColor = UiHelper.onAccent(context)
     private val accentColor = resolveAccentColor(context)
     private val density = resources.displayMetrics.density
     private val paddingPx = 3f * density
@@ -145,14 +146,7 @@ internal class KeyboardKeyView(context: Context) : View(context) {
     }
 
     private companion object {
-        fun resolveAccentColor(context: Context): Int {
-            val value = TypedValue()
-            return if (context.theme.resolveAttribute(R.attr.appAccent, value, true)) {
-                value.data
-            } else {
-                ContextCompat.getColor(context, R.color.ui_shell_accent)
-            }
-        }
+        fun resolveAccentColor(context: Context): Int = UiHelper.accentColor(context)
     }
 }
 

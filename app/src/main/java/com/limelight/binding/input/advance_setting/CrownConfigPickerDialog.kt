@@ -21,6 +21,7 @@ import com.limelight.R
 import com.limelight.binding.input.MenuAxisNavigationState
 import com.limelight.ui.UiDialogKeyHandler
 import com.limelight.utils.AppDialogStyler
+import com.limelight.utils.UiHelper
 
 /** Only the configuration editor opens this picker; executing a bound action never does. */
 class CrownConfigPickerDialog(
@@ -154,7 +155,7 @@ class CrownConfigPickerDialog(
         private val checkOff = context.resources.getDrawable(R.drawable.crown_picker_check_off_bg)
         private val textPrimaryColor = context.resources.getColor(R.color.crown_text_primary)
         private val textSecondaryColor = context.resources.getColor(R.color.crown_text_secondary)
-        private val onAccentColor = context.resources.getColor(R.color.crown_on_accent)
+        private val onAccentColor = UiHelper.onAccent(context)
 
         private fun dp(value: Int): Int =
             (value * context.resources.displayMetrics.density).toInt()
@@ -231,7 +232,7 @@ class CrownConfigPickerDialog(
             addView(TextView(context).apply {
                 gravity = android.view.Gravity.CENTER
                 textSize = 10f
-                setTextColor(context.resources.getColor(R.color.crown_on_accent))
+                setTextColor(UiHelper.onAccent(context))
             }, LinearLayout.LayoutParams(dp(18), dp(18)))
         }
 

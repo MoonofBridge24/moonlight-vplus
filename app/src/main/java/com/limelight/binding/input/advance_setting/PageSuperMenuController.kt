@@ -16,6 +16,7 @@ import com.limelight.binding.input.advance_setting.share.CrownProfileShareManage
 import com.limelight.binding.input.advance_setting.superpage.SuperPageLayout
 import com.limelight.binding.input.advance_setting.superpage.SuperPagesController
 import com.limelight.utils.AppSwitchStyle
+import com.limelight.utils.UiHelper
 
 class PageSuperMenuController(
     private val context: Context,
@@ -49,6 +50,7 @@ class PageSuperMenuController(
         superMenuPage.findViewById<View>(R.id.page_super_menu_change_profile).setOnClickListener {
             controllerManager.pageConfigController?.open()
         }
+        superMenuPage.findViewById<View>(R.id.page_super_menu_edit_mode)?.let { UiHelper.tintOnAccent(it) }
         superMenuPage.findViewById<View>(R.id.page_super_menu_edit_mode).setOnClickListener {
             controllerManager.elementController?.enterEditMode()
             controllerManager.superPagesController?.let { pages ->

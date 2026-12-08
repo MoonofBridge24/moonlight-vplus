@@ -11,6 +11,7 @@ import android.util.AttributeSet
 import android.view.View
 import androidx.core.content.ContextCompat
 import com.limelight.R
+import com.limelight.utils.UiHelper
 import com.limelight.binding.input.advance_setting.share.CrownProfileShareManager
 
 /** Reusable, data-driven Crown layout preview for profile surfaces. */
@@ -28,7 +29,7 @@ class CrownThumbnailView @JvmOverloads constructor(
     private val canvasBottom = ContextCompat.getColor(context, R.color.crown_preview_bg_bottom)
     private val previewInk = ContextCompat.getColor(context, R.color.crown_preview_ink)
     private val fallbackMuted = ContextCompat.getColor(context, R.color.crown_text_secondary)
-    private val fallbackAccent = ContextCompat.getColor(context, R.color.ui_shell_accent)
+    private val fallbackAccent = UiHelper.accentColor(context)
     private var gradient: LinearGradient? = null
     private var sortedElements: List<CrownProfileShareManager.PreviewElement> = emptyList()
 

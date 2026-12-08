@@ -11,14 +11,21 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.PackageManager
+import android.content.res.ColorStateList
 import android.content.res.Configuration
+import android.graphics.Color
 import android.util.TypedValue
 import android.os.BatteryManager
 import android.os.Build
 import android.os.LocaleList
 import android.view.View
+import android.view.ViewGroup
 import android.view.WindowManager
+import android.widget.ImageView
+import android.widget.TextView
+import androidx.annotation.ColorInt
 import androidx.annotation.RequiresApi
+import androidx.core.graphics.ColorUtils
 import androidx.core.content.ContextCompat
 import com.limelight.LimeLog
 import com.limelight.R
@@ -30,6 +37,9 @@ import androidx.core.content.edit
 object UiHelper {
 
     private const val TV_VERTICAL_PADDING_DP = 15
+    private const val DARK_INK_LUMINANCE_LIMIT = 0.45f
+    private const val ON_ACCENT_PRESSED_ALPHA = 0.70f
+    private const val ON_ACCENT_DISABLED_ALPHA = 0.38f
     private const val TV_HORIZONTAL_PADDING_DP = 15
     private var sGameManagerAvailable: Boolean? = null
 
@@ -68,6 +78,52 @@ object UiHelper {
 
     fun accentFocusColor(context: Context): Int =
         resolveThemeColor(context, R.attr.appAccentFocus, R.color.ui_shell_accent_focus)
+
+    /** 强调色底色上内容色：亮底用深墨，暗底用白字。 */
+    @ColorInt
+    fun onAccent(context: Context): Int {
+        return if (ColorUtils.calculateLuminance(accentColor(context)) > DARK_INK_LUMINANCE_LIMIT) {
+            ContextCompat.getColor(context, R.color.ui_shell_text_primary)
+        } else {
+            Color.WHITE
+        }
+    }
+
+    /** 强调色底按钮的文案色（含按下/聚焦/禁用态）。 */
+    fun onAccentButtonTextColors(context: Context): ColorStateList {
+        val onAccent = onAccent(context)
+        return ColorStateList(
+            arrayOf(
+                intArrayOf(-android.R.attr.state_enabled),
+                intArrayOf(android.R.attr.state_pressed),
+                intArrayOf(android.R.attr.state_focused),
+                intArrayOf()
+            ),
+            intArrayOf(
+                ColorUtils.setAlphaComponent(onAccent, (ON_ACCENT_DISABLED_ALPHA * 255).toInt()),
+                ColorUtils.setAlphaComponent(onAccent, (ON_ACCENT_PRESSED_ALPHA * 255).toInt()),
+                ColorUtils.setAlphaComponent(onAccent, (ON_ACCENT_PRESSED_ALPHA * 255).toInt()),
+                onAccent
+            )
+        )
+    }
+
+    /** 把强调色底容器里的文字与图标统一改成自适应内容色。 */
+    fun tintOnAccent(container: View) {
+        tintOnAccentRecursive(container, onAccent(container.context))
+    }
+
+    private fun tintOnAccentRecursive(view: View, color: Int) {
+        when (view) {
+            is TextView -> view.setTextColor(color)
+            is ImageView -> view.imageTintList = ColorStateList.valueOf(color)
+        }
+        if (view is ViewGroup) {
+            for (index in 0 until view.childCount) {
+                tintOnAccentRecursive(view.getChildAt(index), color)
+            }
+        }
+    }
 
     @RequiresApi(Build.VERSION_CODES.S)
     private fun isGameManagerAvailable(context: Context): Boolean {

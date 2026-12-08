@@ -10,8 +10,11 @@ import android.view.MotionEvent
 import android.view.View
 import android.widget.FrameLayout
 
+import androidx.core.graphics.ColorUtils
+
 import com.limelight.R
 import com.limelight.binding.input.advance_setting.superpage.SuperPageLayout
+import com.limelight.utils.UiHelper
 
 abstract class Element(attributesMap: Map<String, Any>, elementController: ElementController, context: Context) : View(context) {
 
@@ -145,7 +148,7 @@ abstract class Element(attributesMap: Map<String, Any>, elementController: Eleme
     private var isClick = true
 
     @JvmField
-    var editColor = EDIT_COLOR_EDIT
+    var editColor = accentEditColor()
 
     private var elementSelectedCallBack: ElementSelectedCallBack? = null
 
@@ -244,6 +247,10 @@ abstract class Element(attributesMap: Map<String, Any>, elementController: Eleme
         elementController.adjustLayer(this)
     }
 
+    /** Highlight box color follows the live theme accent so it matches the current skin. */
+    fun accentEditColor(alpha: Int = 0xF0): Int =
+        ColorUtils.setAlphaComponent(UiHelper.accentColor(context), alpha)
+
     fun setEditColor(editColor: Int) {
         this.editColor = editColor
     }
@@ -265,7 +272,7 @@ abstract class Element(attributesMap: Map<String, Any>, elementController: Eleme
         val density = resources.displayMetrics.density
         val inset = 1.5f * density
         val handleRadius = 4f * density
-        val accent = resources.getColor(R.color.ui_shell_accent)
+        val accent = UiHelper.accentColor(context)
 
         val selection = editSelectionPaint
         selection.reset()
@@ -352,7 +359,7 @@ abstract class Element(attributesMap: Map<String, Any>, elementController: Eleme
                         lastY = event.y
                         isClick = true
                         longPressDetected = false
-                        editColor = 0xffdc143c.toInt() // 红色表示初始状态
+                        editColor = accentEditColor() // 初始状态，颜色跟随主题
                         invalidate()
 
                         // 启动长按检测
@@ -391,7 +398,7 @@ abstract class Element(attributesMap: Map<String, Any>, elementController: Eleme
                         elementController.getHandler().removeCallbacks(longPressRunnable)
                         elementController.clearAlignmentGuides()
 
-                        editColor = 0xffdc143c.toInt()
+                        editColor = accentEditColor()
                         invalidate()
 
                         if (isClick || !longPressDetected) {
