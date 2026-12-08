@@ -347,6 +347,28 @@ class GameMenu(
     /** 王冠图标的手势动作：等 Game Menu 这层窗口真正关掉之后再执行。 */
     private var pendingCrownGestureAction: (() -> Unit)? = null
 
+    /**
+     * 长按王冠进编辑模式的排查打点（临时）：整条链路只维护一个 Toast，每一步把记录追加进去，
+     * 复现一次就能看到「到哪一步断的、菜单窗口有没有真的关掉」。定位完把这个开关关掉即可。
+     */
+    private val crownGestureTraceEnabled = true
+    private var crownGestureTraceToast: Toast? = null
+    private var crownGestureTraceLog = ""
+
+    private fun crownGestureTrace(step: String) {
+        if (!crownGestureTraceEnabled) return
+        crownGestureTraceLog = if (crownGestureTraceLog.isEmpty()) {
+            step
+        } else {
+            crownGestureTraceLog + " → " + step
+        }
+        val toast = crownGestureTraceToast
+            ?: Toast.makeText(game, "", Toast.LENGTH_LONG).also { crownGestureTraceToast = it }
+        toast.setText("CG " + crownGestureTraceLog)
+        toast.setDuration(Toast.LENGTH_LONG)
+        toast.show()
+    }
+
     fun dismiss() {
         activeDialog?.dismiss()
     }
@@ -1088,14 +1110,22 @@ class GameMenu(
         }
         val controllerManager = game.controllerManager ?: return
         val elementController = controllerManager.elementController ?: return
+        crownGestureTraceLog = ""
         runCrownGestureAction {
             LimeLog.info("CrownGesture: enterEditMode, pageNow=" + crownPageNowTag(controllerManager.superPagesController))
-            elementController.enterEditMode()
             val superPagesController = controllerManager.superPagesController
+            crownGestureTrace("3 进编辑模式,pageNow=" + crownPageNowTag(superPagesController))
+            elementController.enterEditMode()
             val mainHandler = Handler(Looper.getMainLooper())
             if (superPagesController != null) {
                 mainHandler.post {
                     LimeLog.info("CrownGesture: afterPost pageNow=" + crownPageNowTag(superPagesController))
+                    crownGestureTrace(
+                        "4 post,mode=" + elementController.getMode() +
+                            ",pageNow=" + crownPageNowTag(superPagesController) +
+                            ",菜单仍在=" + (activeDialog?.isShowing == true) +
+                            ",焦点=" + game.hasWindowFocus()
+                    )
                     if (superPagesController.pageNow === superPagesController.pageNull) {
                         superPagesController.returnOperation()
                     }
@@ -1105,6 +1135,7 @@ class GameMenu(
             mainHandler.postDelayed({
                 if (!elementController.isEditPageShowing()) {
                     LimeLog.info("CrownGesture: retry openPage(pageEdit), mode=" + elementController.getMode())
+                    crownGestureTrace("5 补翻页,pageNow=" + crownPageNowTag(superPagesController))
                     elementController.ensureEditPageShown()
                 }
             }, 350L)
@@ -1113,11 +1144,13 @@ class GameMenu(
             mainHandler.postDelayed({
                 if (!elementController.isEditPageShowing()) {
                     LimeLog.warning("CrownGesture: edit page never shown, bail out. mode=" + elementController.getMode())
+                    crownGestureTrace("6 面板仍未出现,退回普通模式")
                     elementController.changeMode(ElementController.Mode.Normal)
                     game.setcurrentBackKeyMenu(Game.BackKeyMenuMode.GAME_MENU)
                     Toast.makeText(game, R.string.crown_edit_mode_failed, Toast.LENGTH_LONG).show()
                 } else {
                     LimeLog.info("CrownGesture: edit page shown")
+                    crownGestureTrace("6 编辑面板已显示")
                 }
             }, 1000L)
         }
@@ -1138,17 +1171,20 @@ class GameMenu(
     private fun runCrownGestureAction(action: () -> Unit) {
         val dialog = activeDialog
         if (dialog == null || !dialog.isShowing) {
+            crownGestureTrace("1 无菜单,立即执行")
             action()
             return
         }
         pendingCrownGestureAction = action
         LimeLog.info("CrownGesture: queue action, dismissing menu")
+        crownGestureTrace("1 排队等菜单关闭")
         dialog.dismiss()
         // 兜底：dismiss 万一没走到 OnDismiss，等 900ms 自己补一次，绝不让动作丢掉。
         Handler(Looper.getMainLooper()).postDelayed({
             val pending = pendingCrownGestureAction ?: return@postDelayed
             pendingCrownGestureAction = null
             LimeLog.warning("CrownGesture: fallback fired (menu did not dismiss in time)")
+            crownGestureTrace("2 兜底执行,菜单仍在=" + dialog.isShowing)
             if (dialog.isShowing) {
                 dialog.dismiss()
             }
@@ -1773,6 +1809,7 @@ class GameMenu(
             val pendingGestureAction = pendingCrownGestureAction
             pendingCrownGestureAction = null
             if (pendingGestureAction != null) {
+                crownGestureTrace("2 菜单已关闭")
                 Handler(Looper.getMainLooper()).post(pendingGestureAction)
             }
         }
