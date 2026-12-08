@@ -66,9 +66,9 @@ import com.limelight.StreamActionExecutor
 import com.limelight.binding.input.GameInputDevice
 import com.limelight.binding.input.KeyboardTranslator
 import com.limelight.binding.input.MenuAxisNavigationState
-import com.limelight.binding.input.advance_setting.ControllerManager
 import com.limelight.binding.input.advance_setting.KeyboardKeyPickerController
 import com.limelight.binding.input.advance_setting.config.PageConfigController
+import com.limelight.binding.input.advance_setting.element.ElementController
 import com.limelight.nvstream.NvConnection
 import com.limelight.nvstream.http.NvApp
 import com.limelight.perfhud.PerfHudDensity
@@ -342,6 +342,29 @@ class GameMenu(
 
     init {
         showMenu()
+    }
+
+    /** 王冠图标的手势动作：等 Game Menu 这层窗口真正关掉之后再执行。 */
+    private var pendingCrownGestureAction: (() -> Unit)? = null
+
+    /**
+     * 长按王冠进编辑模式的排查打点（临时）：整条链路只维护一个 Toast，每一步把记录追加进去，
+     * 复现一次就能看到「到哪一步断的、菜单窗口有没有真的关掉」。定位完把这个开关关掉即可。
+     */
+    private val crownGestureTraceEnabled = true
+    private var crownGestureTraceToast: Toast? = null
+    private var crownGestureTraceLog = ""
+
+    private fun crownGestureTrace(step: String) {
+        if (!crownGestureTraceEnabled) return
+        crownGestureTraceLog = if (crownGestureTraceLog.isEmpty()) {
+            step
+        } else {
+            crownGestureTraceLog + " → " + step
+        }
+        crownGestureTraceToast?.cancel()
+        crownGestureTraceToast = Toast.makeText(game, "CG " + crownGestureTraceLog, Toast.LENGTH_LONG)
+            .also { it.show() }
     }
 
     fun dismiss() {
@@ -1048,6 +1071,7 @@ class GameMenu(
      */
     private fun toggleCrownFeature() {
         setCrownFeatureEnabled(!game.isCrownFeatureEnabled)
+        crownGestureTrace("T 切换王冠,启用=" + game.isCrownFeatureEnabled)
         rebuildAndReplaceMenu()
     }
 
@@ -1058,28 +1082,22 @@ class GameMenu(
             getString(R.string.crown_switch_to_crown)
     }
 
-    /** 双击右上角王冠：打开切换配置界面，等同于「王冠功能 → 配置设置」。 */
-    private fun openCrownProfilesDirectly() {
-        runCrownGesture { openCrownProfilesPage(game.controllerManager) }
-    }
-
-    /** 长按右上角王冠：直接进入编辑按钮界面。 */
-    private fun openCrownEditModeDirectly() {
-        if (!game.isCrownFeatureEnabled) {
-            Toast.makeText(game, getString(R.string.crown_mode_normal), Toast.LENGTH_SHORT).show()
-            return
-        }
-        runCrownGesture { openCrownEditMode(game.controllerManager) }
-    }
-
     /**
-     * 手势回调跑在触摸事件分发里（长按触发时手指还没抬起），这时候同步移除 Game Menu
-     * 那层窗口，会让输入系统和窗口移除互相等待，整屏输入一起停住。所以动作排到下一条
-     * 消息，窗口移除再往后排一帧；动作内容与菜单里对应项完全一致。
+     * 双击右上角王冠：直接打开切换配置界面，等同于「王冠功能 → 配置设置」。
      */
-    private fun runCrownGesture(action: () -> Unit) {
+    private fun openCrownProfilesDirectly() {
+        val controllerManager = game.controllerManager ?: return
+        crownGestureTraceLog = ""
+        // 手势回调里不要直接动窗口：排到下一个消息周期再开始。
         Handler(Looper.getMainLooper()).post {
-            action()
+            // 顺序照抄菜单里「配置设置」那一项：先开页面，再把菜单关掉。
+            // 反过来先关菜单、等 OnDismiss 再开页面，会在页面切换时卡死主线程。
+            crownGestureTrace("3 开配置页")
+            game.setcurrentBackKeyMenu(Game.BackKeyMenuMode.NO_MENU_LOCKED)
+            controllerManager.pageConfigController?.open()
+            crownGestureTrace(
+                "4 配置页已调用,pageNow=" + crownPageNowTag(controllerManager.superPagesController)
+            )
             val dialog = activeDialog
             if (dialog != null && dialog.isShowing) {
                 dialog.window?.decorView?.post { dialog.dismiss() }
@@ -1087,24 +1105,108 @@ class GameMenu(
         }
     }
 
-    /** 「配置设置」：收起返回键菜单，切到配置页。 */
-    private fun openCrownProfilesPage(controllerManager: ControllerManager?) {
-        controllerManager ?: return
-        game.setcurrentBackKeyMenu(Game.BackKeyMenuMode.NO_MENU_LOCKED)
-        controllerManager.pageConfigController?.open()
-    }
-
-    /** 「编辑模式」：进编辑态并把编辑面板翻上来，退出编辑时回到 V+ 菜单。 */
-    private fun openCrownEditMode(controllerManager: ControllerManager?) {
-        controllerManager ?: return
-        game.toggleBackKeyMenuType()
-        game.setcurrentBackKeyMenu(Game.BackKeyMenuMode.NO_MENU)
-        controllerManager.elementController?.enterEditMode { game.reopenCrownGameMenu(device) }
-        controllerManager.superPagesController?.let { superPagesController ->
-            if (superPagesController.pageNow === superPagesController.pageNull) {
-                superPagesController.returnOperation()
+    /**
+     * 长按右上角王冠：直接进入编辑按钮界面。
+     *
+     * 时序照抄王冠超级菜单里那个一直在用的「编辑模式」路径（PageSuperMenuController）：
+     * 1. 先等 Game Menu 那层窗口真正关掉（runCrownGestureAction 排队到 OnDismiss），
+     * 2. enterEditMode() 只负责把编辑网格挂上屏，翻到编辑面板的 returnOperation()
+     *    post 到下一个消息周期，避免和 pageNull 的进场动画抢容器，
+     * 3. 350ms 补一次翻页，1000ms 仍未显示就整个退回普通模式并提示，不留死局。
+     */
+    private fun openCrownEditModeDirectly() {
+        if (!game.isCrownFeatureEnabled) {
+            Toast.makeText(game, getString(R.string.crown_mode_normal), Toast.LENGTH_SHORT).show()
+            return
+        }
+        val controllerManager = game.controllerManager ?: return
+        val elementController = controllerManager.elementController ?: return
+        crownGestureTraceLog = ""
+        Handler(Looper.getMainLooper()).post {
+            runCrownGestureAction {
+                LimeLog.info("CrownGesture: enterEditMode, pageNow=" + crownPageNowTag(controllerManager.superPagesController))
+                val superPagesController = controllerManager.superPagesController
+                crownGestureTrace("3 进编辑模式,pageNow=" + crownPageNowTag(superPagesController))
+                elementController.enterEditMode()
+                val mainHandler = Handler(Looper.getMainLooper())
+                if (superPagesController != null) {
+                    mainHandler.post {
+                        LimeLog.info("CrownGesture: afterPost pageNow=" + crownPageNowTag(superPagesController))
+                        crownGestureTrace(
+                            "4 post,mode=" + elementController.getMode() +
+                                ",pageNow=" + crownPageNowTag(superPagesController) +
+                                ",菜单仍在=" + (activeDialog?.isShowing == true) +
+                                ",焦点=" + game.hasWindowFocus()
+                        )
+                        if (superPagesController.pageNow === superPagesController.pageNull) {
+                            superPagesController.returnOperation()
+                        }
+                    }
+                }
+                // 一次补翻页：翻页动画可能被上一次被打断的切换抢掉。
+                mainHandler.postDelayed({
+                    if (!elementController.isEditPageShowing()) {
+                        LimeLog.info("CrownGesture: retry openPage(pageEdit), mode=" + elementController.getMode())
+                        crownGestureTrace("5 补翻页,pageNow=" + crownPageNowTag(superPagesController))
+                        elementController.ensureEditPageShown()
+                    }
+                }, 350L)
+                // 兜底：还是没上去就退回普通模式并把返回键菜单还回去，
+                // 宁可提示失败，也不留「touch 关着 + 返回键没菜单 + 面板不出现」的死局。
+                mainHandler.postDelayed({
+                    if (!elementController.isEditPageShowing()) {
+                        LimeLog.warning("CrownGesture: edit page not shown, bail out. mode=" + elementController.getMode())
+                        crownGestureTrace("6 面板仍未出现,退回普通模式")
+                        elementController.changeMode(ElementController.Mode.Normal)
+                        game.setcurrentBackKeyMenu(Game.BackKeyMenuMode.GAME_MENU)
+                        Toast.makeText(game, R.string.crown_edit_mode_failed, Toast.LENGTH_LONG).show()
+                    } else {
+                        LimeLog.info("CrownGesture: edit page shown")
+                        crownGestureTrace("6 编辑面板已显示")
+                    }
+                }, 1000L)
             }
         }
+    }
+
+    private fun crownPageNowTag(
+        superPagesController: com.limelight.binding.input.advance_setting.superpage.SuperPagesController?
+    ): String {
+        val pageNow = superPagesController?.pageNow ?: return "none"
+        return Integer.toHexString(System.identityHashCode(pageNow)) + ",parented=" + (pageNow.parent != null)
+    }
+
+    /**
+     * 王冠图标上的手势不能边退场边执行：Game Menu 是独立窗口，它那层还压在最上面时
+     * 切进编辑模式，后面的编辑网格已经上屏却全被挡住，看起来就是「面板卡在前台、
+     * 什么都点不到」。所以先把动作排队，等 OnDismiss 里清理完再跑。
+     */
+    private fun runCrownGestureAction(action: () -> Unit) {
+        val dialog = activeDialog
+        if (dialog == null || !dialog.isShowing) {
+            crownGestureTrace("1 无菜单,立即执行")
+            action()
+            return
+        }
+        pendingCrownGestureAction = action
+        LimeLog.info("CrownGesture: queue action, dismissing menu")
+        crownGestureTrace("1 排队等菜单关闭")
+        // 千万别在这次触摸分发里同步删窗口：系统一边等窗口移除、一边等输入结束，会直接锁死。
+        // 多排一帧再 dismiss，保证移除窗口时这条触摸流早已分发完。
+        dialog.window?.decorView?.post { dialog.dismiss() }
+        // 兜底：dismiss 万一没走到 OnDismiss，等 900ms 自己补一次，绝不让动作丢掉。
+        Handler(Looper.getMainLooper()).postDelayed({
+            val pending = pendingCrownGestureAction ?: return@postDelayed
+            pendingCrownGestureAction = null
+            LimeLog.warning("CrownGesture: fallback fired (menu did not dismiss in time)")
+            crownGestureTrace("2 兜底执行,菜单仍在=" + dialog.isShowing)
+            if (dialog.isShowing) {
+                dialog.dismiss()
+            }
+            activeChildDialog?.dismiss()
+            activeChildDialog = null
+            pending()
+        }, 900L)
     }
 
     private fun rebuildAndReplaceMenu() {
@@ -1184,7 +1286,7 @@ class GameMenu(
 
     /** V+ 菜单的「配置设置」直接显示当前配置名与按键数，点进去就是切换列表。 */
     private fun crownProfileSubtitle(
-        controllerManager: ControllerManager?
+        controllerManager: com.limelight.binding.input.advance_setting.ControllerManager?
     ): String {
         val fallback = getString(R.string.crown_control_profiles_subtitle)
         val configController = controllerManager?.pageConfigController ?: return fallback
@@ -1198,7 +1300,7 @@ class GameMenu(
         }.getOrDefault(fallback)
     }
 
-    private fun buildEnabledCrownFunctionOptions(controllerManager: ControllerManager?): Array<MenuOption> {
+    private fun buildEnabledCrownFunctionOptions(controllerManager: com.limelight.binding.input.advance_setting.ControllerManager?): Array<MenuOption> {
         return listOfNotNull(
             createCrownOption(
                 getString(R.string.game_menu_toggle_elements_visibility),
@@ -1224,14 +1326,30 @@ class GameMenu(
                 "crown_profiles",
                 crownProfileSubtitle(controllerManager)
             ) {
-                openCrownProfilesPage(controllerManager)
+                controllerManager?.let { cm ->
+                    game.setcurrentBackKeyMenu(Game.BackKeyMenuMode.NO_MENU_LOCKED)
+                    cm.pageConfigController?.open()
+                }
             },
             createCrownOption(
                 getString(R.string.game_menu_edit_mode),
                 "crown_layout",
                 getString(R.string.crown_control_layout_subtitle)
             ) {
-                openCrownEditMode(controllerManager)
+                controllerManager?.let { cm ->
+                    game.toggleBackKeyMenuType()
+                    game.setcurrentBackKeyMenu(Game.BackKeyMenuMode.NO_MENU)
+                    val sourceGame = game
+                    val sourceDevice = device
+                    cm.elementController?.enterEditMode {
+                        sourceGame.reopenCrownGameMenu(sourceDevice)
+                    }
+                    cm.superPagesController?.let { spc ->
+                        if (spc.pageNow === spc.pageNull) {
+                            spc.returnOperation()
+                        }
+                    }
+                }
             },
             createCrownOption(
                 getString(R.string.crown_ai_title),
@@ -1702,6 +1820,13 @@ class GameMenu(
             onDismiss(this)
             // A zone switch made under this menu is only visible once it closes.
             game.screenDs5Touchpad.revealPending()
+            // 王冠图标排队的手势动作：到这里菜单窗口已经移除、输入态也已交还，才允许跑。
+            val pendingGestureAction = pendingCrownGestureAction
+            pendingCrownGestureAction = null
+            if (pendingGestureAction != null) {
+                crownGestureTrace("2 菜单已关闭")
+                Handler(Looper.getMainLooper()).post(pendingGestureAction)
+            }
         }
 
         dialog.show()

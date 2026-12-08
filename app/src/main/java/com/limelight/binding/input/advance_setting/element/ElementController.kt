@@ -1657,6 +1657,25 @@ class ElementController(private val controllerManager: ControllerManager, layout
         open()
     }
 
+    /**
+     * 编辑面板是否真的翻上来了。enterEditMode() 只保证模式切换（touch 关闭、
+     * 编辑网格上屏），翻页是独立的一步，可能因为容器里还有在退场的页而没落地。
+     */
+    fun isEditPageShowing(): Boolean {
+        val superPagesController = controllerManager.superPagesController ?: return false
+        return superPagesController.pageNow === pageEdit && pageEdit.parent != null
+    }
+
+    /**
+     * 编辑面板因为翻页冲突没上来时补一次翻页。openNewPage 现在只在
+     * 目标页确实挂在容器里时才提前返回，所以这一步是幂等的。
+     */
+    fun ensureEditPageShown(): Boolean {
+        val superPagesController = controllerManager.superPagesController ?: return false
+        superPagesController.openNewPage(pageEdit)
+        return isEditPageShowing()
+    }
+
     fun open() {
         val superPagesController = controllerManager.superPagesController!!
         val pageNull = superPagesController.pageNull
