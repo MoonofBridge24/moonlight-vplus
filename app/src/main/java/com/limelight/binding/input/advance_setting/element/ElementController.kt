@@ -1656,7 +1656,7 @@ class ElementController(private val controllerManager: ControllerManager, layout
      * [landOnEditPage] 直接把编辑面板翻上来，不走 pageNull 中转：从中转退出来时要用
      * 一次额外的 returnOperation() 才落到编辑页，从手势进来时那一步会被别的翻页抢掉。
      */
-    fun enterEditMode(onReturnToGameMenu: (() -> Unit)? = null, landOnEditPage: Boolean = false) {
+    fun enterEditMode(landOnEditPage: Boolean = false, onReturnToGameMenu: (() -> Unit)? = null) {
         returnToGameMenuAfterEdit = onReturnToGameMenu
         changeMode(Mode.Edit)
         if (landOnEditPage) {
