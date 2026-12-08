@@ -100,21 +100,29 @@ class SuperPagesController(
         closingPage?.endAnimator()
         openingPage?.endAnimator()
 
-        closingPage = pageNow
-        val closingPagePreviousPosition = getVisiblePosition(closingPage!!)
-        val closingPageNextPosition = getHidePosition(closingPage!!)
-        closingPage!!.startAnimator(closingPagePreviousPosition.toFloat(), closingPageNextPosition.toFloat(), object : AnimatorListenerAdapter() {
+        // 用局部变量固定本次翻页涉及的两张页：监听器可能被 endAnimator() 和自然结束
+        // 各触发一次，也可能被下一次翻页覆盖字段，直接引用字段会拿到 null 或别的页。
+        val closing = pageNow
+        closingPage = closing
+        val closingPagePreviousPosition = getVisiblePosition(closing)
+        val closingPageNextPosition = getHidePosition(closing)
+        closing.startAnimator(closingPagePreviousPosition.toFloat(), closingPageNextPosition.toFloat(), object : AnimatorListenerAdapter() {
             override fun onAnimationEnd(animation: Animator) {
-                closingPage!!.x = closingPageNextPosition.toFloat()
-                superPagesBox.removeView(closingPage)
-                closingPage = null
+                closing.x = closingPageNextPosition.toFloat()
+                if (closing.parent === superPagesBox) {
+                    superPagesBox.removeView(closing)
+                }
+                if (closingPage === closing) {
+                    closingPage = null
+                }
             }
         })
 
-        openingPage = pageNew
-        pageNew.fitToViewport = fitToViewport
+        val opening = pageNew
+        openingPage = opening
+        opening.fitToViewport = fitToViewport
         val layoutParams = FrameLayout.LayoutParams(
-            resolvePageWidth(openingPage!!, fitToViewport),
+            resolvePageWidth(opening, fitToViewport),
             ViewGroup.LayoutParams.MATCH_PARENT
         ).apply {
             topMargin = dpToPx(20)
@@ -122,20 +130,22 @@ class SuperPagesController(
         }
         // 目标页若还挂在别的父容器上（上一次退场动画没走完），先摘干净，
         // 否则 addView 会抛 IllegalStateException，整个翻页就断在这一步。
-        (openingPage!!.parent as? ViewGroup)?.let { staleParent ->
-            android.util.Log.w("CrownPages", "detach opening page from stale parent: ${openingPage!!::class.java.simpleName}")
-            staleParent.removeView(openingPage)
+        (opening.parent as? ViewGroup)?.let { staleParent ->
+            android.util.Log.w("CrownPages", "detach opening page from stale parent: ${opening::class.java.simpleName}")
+            staleParent.removeView(opening)
         }
-        superPagesBox.addView(openingPage, layoutParams)
-        openingPage!!.setDoubleFingerSwipeListener(if (boxPosition == BoxPosition.Right) rightListener else leftListener)
-        val previousPosition = getHidePosition(openingPage!!)
-        val nextPosition = getVisiblePosition(openingPage!!)
-        openingPage!!.x = previousPosition.toFloat()
+        superPagesBox.addView(opening, layoutParams)
+        opening.setDoubleFingerSwipeListener(if (boxPosition == BoxPosition.Right) rightListener else leftListener)
+        val previousPosition = getHidePosition(opening)
+        val nextPosition = getVisiblePosition(opening)
+        opening.x = previousPosition.toFloat()
 
-        openingPage!!.startAnimator(previousPosition.toFloat(), nextPosition.toFloat(), object : AnimatorListenerAdapter() {
+        opening.startAnimator(previousPosition.toFloat(), nextPosition.toFloat(), object : AnimatorListenerAdapter() {
             override fun onAnimationEnd(animation: Animator) {
-                openingPage!!.x = nextPosition.toFloat()
-                openingPage = null
+                opening.x = nextPosition.toFloat()
+                if (openingPage === opening) {
+                    openingPage = null
+                }
             }
         })
 
