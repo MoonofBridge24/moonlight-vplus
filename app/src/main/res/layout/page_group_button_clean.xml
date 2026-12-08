@@ -545,7 +545,7 @@
                     android:layout_height="wrap_content"
                     android:text="@string/layout_page_group_button_text_e1a27"
                     android:textSize="12sp"
-                    android:textColor="#FFB3B3"
+                    android:textColor="@color/crown_text_secondary"
                     android:paddingVertical="8dp"/>
             </LinearLayout>
         </LinearLayout>

@@ -108,7 +108,7 @@
         <item name="android:textStyle">bold</item>
         <item name="android:textAllCaps">true</item>
         <item name="android:letterSpacing">0.13</item>
-        <item name="android:textColor">@color/crown_section_label</item>
+        <item name="android:textColor">?attr/appAccent</item>
     </style>
 
     <!-- 虚拟键盘基础样式 -->

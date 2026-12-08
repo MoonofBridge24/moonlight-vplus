@@ -8,9 +8,9 @@
                     android:viewportWidth="24"
                     android:viewportHeight="24">
                     <path
-                        android:fillColor="@color/ui_shell_accent"
+                        android:fillColor="?attr/appAccent"
                         android:pathData="M3,12 L24,0 L24,24 Z"
-                        android:strokeColor="@color/scene_btn_stroke"
+                        android:strokeColor="?attr/appAccent"
                         android:strokeWidth="2" />
                 </vector>
             </item>
@@ -26,9 +26,9 @@
                     android:viewportWidth="24"
                     android:viewportHeight="24">
                     <path
-                        android:fillColor="@color/ui_shell_accent"
+                        android:fillColor="?attr/appAccent"
                         android:pathData="M3,12 L24,0 L24,24 Z"
-                        android:strokeColor="@color/scene_btn_stroke"
+                        android:strokeColor="?attr/appAccent"
                         android:strokeWidth="2" />
                 </vector>
             </item>

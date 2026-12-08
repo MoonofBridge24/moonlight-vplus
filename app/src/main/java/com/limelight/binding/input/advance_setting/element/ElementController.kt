@@ -1392,7 +1392,7 @@ class ElementController(private val controllerManager: ControllerManager, layout
         deleteButton.tag = "crown_header_delete"
         deleteButton.setColorFilter(
             context.resources.getColor(R.color.app_action_sheet_danger))
-        val params = LinearLayout.LayoutParams(dp(32), dp(32))
+        val params = LinearLayout.LayoutParams(dp(38), dp(38))
         params.marginStart = dp(8)
         header.addView(deleteButton, params)
     }
