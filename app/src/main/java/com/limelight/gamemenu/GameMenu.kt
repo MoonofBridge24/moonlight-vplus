@@ -1148,10 +1148,10 @@ class GameMenu(
     /**
      * 长按右上角王冠：直接进入编辑按钮界面。
      *
-     * 时序照抄王冠超级菜单里那个一直在用的「编辑模式」路径（PageSuperMenuController）：
+     * 时序：
      * 1. 先等 Game Menu 那层窗口真正关掉（runCrownGestureAction 排队到 OnDismiss），
-     * 2. enterEditMode() 只负责把编辑网格挂上屏，翻到编辑面板的 returnOperation()
-     *    post 到下一个消息周期，避免和 pageNull 的进场动画抢容器，
+     * 2. enterEditMode(landOnEditPage = true) 挂上编辑网格并把编辑面板直接翻上来，
+     *    不走 pageNull 中转，中转那次翻页在菜单退场时会停在王冠菜单页，
      * 3. 350ms 补一次翻页，1000ms 仍未显示就整个退回普通模式并提示，不留死局。
      */
     private fun openCrownEditModeDirectly() {
@@ -1168,22 +1168,14 @@ class GameMenu(
                 LimeLog.info("CrownGesture: enterEditMode, pageNow=" + crownPageNowTag(controllerManager.superPagesController))
                 val superPagesController = controllerManager.superPagesController
                 crownGestureTrace("3 进编辑模式,pageNow=" + crownPageNowTag(superPagesController))
-                elementController.enterEditMode()
+                elementController.enterEditMode(landOnEditPage = true)
                 val mainHandler = Handler(Looper.getMainLooper())
-                if (superPagesController != null) {
-                    mainHandler.post {
-                        LimeLog.info("CrownGesture: afterPost pageNow=" + crownPageNowTag(superPagesController))
-                        crownGestureTrace(
-                            "4 post,mode=" + elementController.getMode() +
-                                ",pageNow=" + crownPageNowTag(superPagesController) +
-                                ",菜单仍在=" + (activeDialog?.isShowing == true) +
-                                ",焦点=" + game.hasWindowFocus()
-                        )
-                        if (superPagesController.pageNow === superPagesController.pageNull) {
-                            superPagesController.returnOperation()
-                        }
-                    }
-                }
+                crownGestureTrace(
+                    "4 编辑页已调用,editShown=" + elementController.isEditPageShowing() +
+                        ",mode=" + elementController.getMode() +
+                        ",pageNow=" + crownPageNowTag(superPagesController) +
+                        ",菜单仍在=" + (activeDialog?.isShowing == true)
+                )
                 // 一次补翻页：翻页动画可能被上一次被打断的切换抢掉。
                 mainHandler.postDelayed({
                     if (!elementController.isEditPageShowing()) {

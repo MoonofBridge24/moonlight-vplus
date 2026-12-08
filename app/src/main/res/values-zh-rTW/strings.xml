@@ -687,6 +687,7 @@
     <string name="crown_profile_copy_title">複製目前設定</string>
     <string name="crown_profile_copy_suffix">副本</string>
     <string name="crown_profile_copied">已複製為「%1$s」，並切換到該設定。</string>
+    <string name="crown_menu_exit_crown">退出王冠設定</string>
     <string name="summary_crown_config_management_with_count">%1$d 套設定檔可切換</string>
     <string name="summary_crown_enabled_state">%1$s · %2$d 個控制項 · 已符合目前串流</string>
     <string name="summary_crown_current_profile">啟用 Crown 輸入時使用的設定檔。</string>

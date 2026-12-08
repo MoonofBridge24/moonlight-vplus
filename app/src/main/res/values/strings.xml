@@ -1125,7 +1125,7 @@
     <string name="crown_config_segment_touch">Touch</string>
     <string name="crown_config_segment_feedback">Vibration</string>
     <string name="crown_menu_settings_summary">Touch sensitivity, wheel speed, and feedback</string>
-    <string name="crown_menu_exit_crown">Disable Crown</string>
+    <string name="crown_menu_exit_crown">Exit Crown Config</string>
     <string name="crown_menu_edit_layout">Edit layout</string>
     
     <!-- External display -->

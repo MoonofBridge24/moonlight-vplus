@@ -1650,11 +1650,20 @@ class ElementController(private val controllerManager: ControllerManager, layout
     val currentEditingPage: SuperPageLayout
         get() = controllerManager.superPagesController!!.pageNow
 
-    /** Starts a new edit session; reopening a detail page does not change its return destination. */
-    fun enterEditMode(onReturnToGameMenu: (() -> Unit)? = null) {
+    /**
+     * Starts a new edit session; reopening a detail page does not change its return destination.
+     *
+     * [landOnEditPage] 直接把编辑面板翻上来，不走 pageNull 中转：从中转退出来时要用
+     * 一次额外的 returnOperation() 才落到编辑页，从手势进来时那一步会被别的翻页抢掉。
+     */
+    fun enterEditMode(onReturnToGameMenu: (() -> Unit)? = null, landOnEditPage: Boolean = false) {
         returnToGameMenuAfterEdit = onReturnToGameMenu
         changeMode(Mode.Edit)
-        open()
+        if (landOnEditPage) {
+            openEditPageDirectly()
+        } else {
+            open()
+        }
     }
 
     /**
@@ -1690,6 +1699,27 @@ class ElementController(private val controllerManager: ControllerManager, layout
                 superPagesController.openNewPage(pageNull)
             }
         })
+        pageEdit.post {
+            val scrollView = pageEdit.findViewById<View>(R.id.page_edit_scroll)
+            if (scrollView != null) scrollView.scrollTo(0, 0)
+        }
+    }
+
+    /** 直接把编辑面板翻上来，不经过 pageNull 中转。 */
+    private fun openEditPageDirectly() {
+        val superPagesController = controllerManager.superPagesController!!
+        val pageNull = superPagesController.pageNull
+        pageNull.setPageReturnListener(object : SuperPageLayout.ReturnListener {
+            override fun returnCallBack() {
+                superPagesController.openNewPage(pageEdit)
+            }
+        })
+        pageEdit.setPageReturnListener(object : SuperPageLayout.ReturnListener {
+            override fun returnCallBack() {
+                superPagesController.openNewPage(pageNull)
+            }
+        })
+        superPagesController.openNewPage(pageEdit)
         pageEdit.post {
             val scrollView = pageEdit.findViewById<View>(R.id.page_edit_scroll)
             if (scrollView != null) scrollView.scrollTo(0, 0)
