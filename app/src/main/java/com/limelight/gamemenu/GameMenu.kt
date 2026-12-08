@@ -1101,8 +1101,13 @@ class GameMenu(
 
     /**
      * 双击右上角王冠：直接打开切换配置界面，等同于「王冠功能 → 配置设置」。
+     * 王冠关闭时只提示「王冠关闭」，不做任何动作——和长按的处理保持一致。
      */
     private fun openCrownProfilesDirectly() {
+        if (!game.isCrownFeatureEnabled) {
+            Toast.makeText(game, getString(R.string.crown_mode_normal), Toast.LENGTH_SHORT).show()
+            return
+        }
         val controllerManager = game.controllerManager ?: return
         crownGestureTraceLog = ""
         crownWatchdog.start("profiles")
