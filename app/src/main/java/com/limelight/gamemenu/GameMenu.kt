@@ -66,6 +66,7 @@ import com.limelight.StreamActionExecutor
 import com.limelight.binding.input.GameInputDevice
 import com.limelight.binding.input.KeyboardTranslator
 import com.limelight.binding.input.MenuAxisNavigationState
+import com.limelight.binding.input.advance_setting.ControllerManager
 import com.limelight.binding.input.advance_setting.KeyboardKeyPickerController
 import com.limelight.binding.input.advance_setting.config.PageConfigController
 import com.limelight.nvstream.NvConnection
@@ -1057,6 +1058,55 @@ class GameMenu(
             getString(R.string.crown_switch_to_crown)
     }
 
+    /** 双击右上角王冠：打开切换配置界面，等同于「王冠功能 → 配置设置」。 */
+    private fun openCrownProfilesDirectly() {
+        runCrownGesture { openCrownProfilesPage(game.controllerManager) }
+    }
+
+    /** 长按右上角王冠：直接进入编辑按钮界面。 */
+    private fun openCrownEditModeDirectly() {
+        if (!game.isCrownFeatureEnabled) {
+            Toast.makeText(game, getString(R.string.crown_mode_normal), Toast.LENGTH_SHORT).show()
+            return
+        }
+        runCrownGesture { openCrownEditMode(game.controllerManager) }
+    }
+
+    /**
+     * 手势回调跑在触摸事件分发里（长按触发时手指还没抬起），这时候同步移除 Game Menu
+     * 那层窗口，会让输入系统和窗口移除互相等待，整屏输入一起停住。所以动作排到下一条
+     * 消息，窗口移除再往后排一帧；动作内容与菜单里对应项完全一致。
+     */
+    private fun runCrownGesture(action: () -> Unit) {
+        Handler(Looper.getMainLooper()).post {
+            action()
+            val dialog = activeDialog
+            if (dialog != null && dialog.isShowing) {
+                dialog.window?.decorView?.post { dialog.dismiss() }
+            }
+        }
+    }
+
+    /** 「配置设置」：收起返回键菜单，切到配置页。 */
+    private fun openCrownProfilesPage(controllerManager: ControllerManager?) {
+        controllerManager ?: return
+        game.setcurrentBackKeyMenu(Game.BackKeyMenuMode.NO_MENU_LOCKED)
+        controllerManager.pageConfigController?.open()
+    }
+
+    /** 「编辑模式」：进编辑态并把编辑面板翻上来，退出编辑时回到 V+ 菜单。 */
+    private fun openCrownEditMode(controllerManager: ControllerManager?) {
+        controllerManager ?: return
+        game.toggleBackKeyMenuType()
+        game.setcurrentBackKeyMenu(Game.BackKeyMenuMode.NO_MENU)
+        controllerManager.elementController?.enterEditMode { game.reopenCrownGameMenu(device) }
+        controllerManager.superPagesController?.let { superPagesController ->
+            if (superPagesController.pageNow === superPagesController.pageNull) {
+                superPagesController.returnOperation()
+            }
+        }
+    }
+
     private fun rebuildAndReplaceMenu() {
         activeDialog ?: return
 
@@ -1070,6 +1120,7 @@ class GameMenu(
                 options = normalOptions,
                 deviceQuickOptions = device?.getGameMenuQuickOptions().orEmpty(),
                 crownToggleText = getCrownToggleText(),
+                crownEnabled = game.isCrownFeatureEnabled,
                 isSubmenu = false,
                 pageLayout = GameMenuPageLayout.STANDARD,
                 initialFocusOptionKey = null
@@ -1120,6 +1171,9 @@ class GameMenu(
 
     private fun setCrownFeatureEnabled(enabled: Boolean) {
         game.isCrownFeatureEnabled = enabled
+        composeUiState?.let { state ->
+            state.value = state.value.copy(crownEnabled = game.isCrownFeatureEnabled)
+        }
         val message = if (game.isCrownFeatureEnabled) {
             getString(R.string.crown_mode_crown)
         } else {
@@ -1130,7 +1184,7 @@ class GameMenu(
 
     /** V+ 菜单的「配置设置」直接显示当前配置名与按键数，点进去就是切换列表。 */
     private fun crownProfileSubtitle(
-        controllerManager: com.limelight.binding.input.advance_setting.ControllerManager?
+        controllerManager: ControllerManager?
     ): String {
         val fallback = getString(R.string.crown_control_profiles_subtitle)
         val configController = controllerManager?.pageConfigController ?: return fallback
@@ -1144,7 +1198,7 @@ class GameMenu(
         }.getOrDefault(fallback)
     }
 
-    private fun buildEnabledCrownFunctionOptions(controllerManager: com.limelight.binding.input.advance_setting.ControllerManager?): Array<MenuOption> {
+    private fun buildEnabledCrownFunctionOptions(controllerManager: ControllerManager?): Array<MenuOption> {
         return listOfNotNull(
             createCrownOption(
                 getString(R.string.game_menu_toggle_elements_visibility),
@@ -1170,30 +1224,14 @@ class GameMenu(
                 "crown_profiles",
                 crownProfileSubtitle(controllerManager)
             ) {
-                controllerManager?.let { cm ->
-                    game.setcurrentBackKeyMenu(Game.BackKeyMenuMode.NO_MENU_LOCKED)
-                    cm.pageConfigController?.open()
-                }
+                openCrownProfilesPage(controllerManager)
             },
             createCrownOption(
                 getString(R.string.game_menu_edit_mode),
                 "crown_layout",
                 getString(R.string.crown_control_layout_subtitle)
             ) {
-                controllerManager?.let { cm ->
-                    game.toggleBackKeyMenuType()
-                    game.setcurrentBackKeyMenu(Game.BackKeyMenuMode.NO_MENU)
-                    val sourceGame = game
-                    val sourceDevice = device
-                    cm.elementController?.enterEditMode {
-                        sourceGame.reopenCrownGameMenu(sourceDevice)
-                    }
-                    cm.superPagesController?.let { spc ->
-                        if (spc.pageNow === spc.pageNull) {
-                            spc.returnOperation()
-                        }
-                    }
-                }
+                openCrownEditMode(controllerManager)
             },
             createCrownOption(
                 getString(R.string.crown_ai_title),
@@ -1388,6 +1426,7 @@ class GameMenu(
                 superOptions = superOptions.toList(),
                 appName = getAppNameDisplay(),
                 crownToggleText = getCrownToggleText(),
+                crownEnabled = game.isCrownFeatureEnabled,
                 gameMenuOpacity = game.prefConfig.gameMenuOpacity,
                 deviceQuickOptions = device?.getGameMenuQuickOptions().orEmpty(),
                 quickActions = buildComposeQuickActions(),
@@ -1443,6 +1482,8 @@ class GameMenu(
             iconForOption = ::getIconForMenuOption,
             onBack = { navigateBack() },
             onCrownToggle = ::toggleCrownFeature,
+            onCrownProfiles = ::openCrownProfilesDirectly,
+            onCrownEditButtons = ::openCrownEditModeDirectly,
             onEditOpacity = ::showOpacityDialog,
             onOptionClick = { handleComposeOptionClick(it, dialog) },
             onTouchInteraction = ::rememberTouchNavigation,

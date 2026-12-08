@@ -8,6 +8,7 @@ import android.graphics.Point
 import android.os.Build
 import android.view.HapticFeedbackConstants
 import android.view.View
+import android.view.ViewConfiguration
 import android.view.WindowManager
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.BorderStroke
@@ -16,6 +17,8 @@ import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -61,6 +64,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -122,6 +126,9 @@ import com.joco.showcaseview.ShowcaseAlignment
 import com.joco.showcaseview.ShowcasePosition
 import com.joco.showcaseview.highlight.ShowcaseHighlight
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import com.limelight.utils.appAccentSoftColor
 import com.limelight.utils.appAccentColor
@@ -1230,6 +1237,7 @@ private fun currentWindowContentHeightPx(
 }
 
 @Composable
+@OptIn(ExperimentalFoundationApi::class)
 private fun GameMenuHeader(
     state: GameMenuComposeUiState,
     callbacks: GameMenuCallbacks,
@@ -1357,6 +1365,18 @@ private fun GameMenuHeader(
                 Spacer(Modifier.width(GameMenuDimens.tight))
             }
             val crownShape = CircleShape
+            val crownActive = state.crownEnabled
+            val crownAccent = appAccentColor()
+            // 图标始终用项目原图（彩色），开关状态只体现在背景与描边上：
+            // 开启时跟随主题色，描边深、背景浅；关闭时与同级快捷图标（如透明度调节）一致。
+            val crownBackground = crownAccent.copy(alpha = if (crownActive) 0.18f else 0.06f)
+            val crownBorderColor = crownAccent.copy(alpha = if (crownActive) 0.52f else 0.18f)
+            // 单击切换王冠，双击打开切换配置，长按直接进编辑按钮界面。
+            // 单击只有和双击区分开才有意义：先压一个双击判定窗口，窗口内来了第二下就转成双击，
+            // 否则单击到点再真正切换，避免一次双击先白白开关一次王冠。
+            val crownClickScope = rememberCoroutineScope()
+            var pendingCrownClick by remember { mutableStateOf<Job?>(null) }
+            val crownDoubleTapWindow = remember { ViewConfiguration.getDoubleTapTimeout().toLong() }
             Icon(
                 painter = painterResource(R.drawable.ic_super_crown),
                 contentDescription = state.crownToggleText,
@@ -1365,14 +1385,34 @@ private fun GameMenuHeader(
                     .then(crownGuideModifier)
                     .size(36.dp)
                     .clip(crownShape)
-                    .background(appAccentColor().copy(alpha = 0.10f))
+                    .background(crownBackground)
                     .border(
                         GameMenuDimens.surfaceStroke,
-                        appAccentColor().copy(alpha = 0.20f),
+                        crownBorderColor,
                         crownShape
                     )
                     .gamepadFocusOutline(crownShape)
-                    .clickable(onClick = callbacks.onCrownToggle)
+                    .combinedClickable(
+                        onClick = {
+                            val pending = pendingCrownClick
+                            if (pending != null && pending.isActive) {
+                                pending.cancel()
+                                pendingCrownClick = null
+                                callbacks.onCrownProfiles()
+                            } else {
+                                pendingCrownClick = crownClickScope.launch {
+                                    delay(crownDoubleTapWindow)
+                                    pendingCrownClick = null
+                                    callbacks.onCrownToggle()
+                                }
+                            }
+                        },
+                        onLongClick = {
+                            pendingCrownClick?.cancel()
+                            pendingCrownClick = null
+                            callbacks.onCrownEditButtons()
+                        }
+                    )
                     .padding(7.dp)
             )
         }
