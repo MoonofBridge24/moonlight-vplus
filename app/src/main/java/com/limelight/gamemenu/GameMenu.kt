@@ -1071,6 +1071,7 @@ class GameMenu(
      */
     private fun toggleCrownFeature() {
         setCrownFeatureEnabled(!game.isCrownFeatureEnabled)
+        crownGestureTrace("T 切换王冠,启用=" + game.isCrownFeatureEnabled)
         rebuildAndReplaceMenu()
     }
 
@@ -1086,11 +1087,20 @@ class GameMenu(
      */
     private fun openCrownProfilesDirectly() {
         val controllerManager = game.controllerManager ?: return
-        // 手势回调里不要直接动窗口：排到下一个消息周期再开始关菜单。
+        crownGestureTraceLog = ""
+        // 手势回调里不要直接动窗口：排到下一个消息周期再开始。
         Handler(Looper.getMainLooper()).post {
-            runCrownGestureAction {
-                game.setcurrentBackKeyMenu(Game.BackKeyMenuMode.NO_MENU_LOCKED)
-                controllerManager.pageConfigController?.open()
+            // 顺序照抄菜单里「配置设置」那一项：先开页面，再把菜单关掉。
+            // 反过来先关菜单、等 OnDismiss 再开页面，会在页面切换时卡死主线程。
+            crownGestureTrace("3 开配置页")
+            game.setcurrentBackKeyMenu(Game.BackKeyMenuMode.NO_MENU_LOCKED)
+            controllerManager.pageConfigController?.open()
+            crownGestureTrace(
+                "4 配置页已调用,pageNow=" + crownPageNowTag(controllerManager.superPagesController)
+            )
+            val dialog = activeDialog
+            if (dialog != null && dialog.isShowing) {
+                dialog.window?.decorView?.post { dialog.dismiss() }
             }
         }
     }
