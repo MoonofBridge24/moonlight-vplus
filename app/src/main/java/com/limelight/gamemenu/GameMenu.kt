@@ -362,11 +362,9 @@ class GameMenu(
         } else {
             crownGestureTraceLog + " → " + step
         }
-        val toast = crownGestureTraceToast
-            ?: Toast.makeText(game, "", Toast.LENGTH_LONG).also { crownGestureTraceToast = it }
-        toast.setText("CG " + crownGestureTraceLog)
-        toast.setDuration(Toast.LENGTH_LONG)
-        toast.show()
+        crownGestureTraceToast?.cancel()
+        crownGestureTraceToast = Toast.makeText(game, "CG " + crownGestureTraceLog, Toast.LENGTH_LONG)
+            .also { it.show() }
     }
 
     fun dismiss() {
@@ -1088,9 +1086,12 @@ class GameMenu(
      */
     private fun openCrownProfilesDirectly() {
         val controllerManager = game.controllerManager ?: return
-        runCrownGestureAction {
-            game.setcurrentBackKeyMenu(Game.BackKeyMenuMode.NO_MENU_LOCKED)
-            controllerManager.pageConfigController?.open()
+        // 手势回调里不要直接动窗口：排到下一个消息周期再开始关菜单。
+        Handler(Looper.getMainLooper()).post {
+            runCrownGestureAction {
+                game.setcurrentBackKeyMenu(Game.BackKeyMenuMode.NO_MENU_LOCKED)
+                controllerManager.pageConfigController?.open()
+            }
         }
     }
 
@@ -1111,48 +1112,50 @@ class GameMenu(
         val controllerManager = game.controllerManager ?: return
         val elementController = controllerManager.elementController ?: return
         crownGestureTraceLog = ""
-        runCrownGestureAction {
-            LimeLog.info("CrownGesture: enterEditMode, pageNow=" + crownPageNowTag(controllerManager.superPagesController))
-            val superPagesController = controllerManager.superPagesController
-            crownGestureTrace("3 进编辑模式,pageNow=" + crownPageNowTag(superPagesController))
-            elementController.enterEditMode()
-            val mainHandler = Handler(Looper.getMainLooper())
-            if (superPagesController != null) {
-                mainHandler.post {
-                    LimeLog.info("CrownGesture: afterPost pageNow=" + crownPageNowTag(superPagesController))
-                    crownGestureTrace(
-                        "4 post,mode=" + elementController.getMode() +
-                            ",pageNow=" + crownPageNowTag(superPagesController) +
-                            ",菜单仍在=" + (activeDialog?.isShowing == true) +
-                            ",焦点=" + game.hasWindowFocus()
-                    )
-                    if (superPagesController.pageNow === superPagesController.pageNull) {
-                        superPagesController.returnOperation()
+        Handler(Looper.getMainLooper()).post {
+            runCrownGestureAction {
+                LimeLog.info("CrownGesture: enterEditMode, pageNow=" + crownPageNowTag(controllerManager.superPagesController))
+                val superPagesController = controllerManager.superPagesController
+                crownGestureTrace("3 进编辑模式,pageNow=" + crownPageNowTag(superPagesController))
+                elementController.enterEditMode()
+                val mainHandler = Handler(Looper.getMainLooper())
+                if (superPagesController != null) {
+                    mainHandler.post {
+                        LimeLog.info("CrownGesture: afterPost pageNow=" + crownPageNowTag(superPagesController))
+                        crownGestureTrace(
+                            "4 post,mode=" + elementController.getMode() +
+                                ",pageNow=" + crownPageNowTag(superPagesController) +
+                                ",菜单仍在=" + (activeDialog?.isShowing == true) +
+                                ",焦点=" + game.hasWindowFocus()
+                        )
+                        if (superPagesController.pageNow === superPagesController.pageNull) {
+                            superPagesController.returnOperation()
+                        }
                     }
                 }
+                // 一次补翻页：翻页动画可能被上一次被打断的切换抢掉。
+                mainHandler.postDelayed({
+                    if (!elementController.isEditPageShowing()) {
+                        LimeLog.info("CrownGesture: retry openPage(pageEdit), mode=" + elementController.getMode())
+                        crownGestureTrace("5 补翻页,pageNow=" + crownPageNowTag(superPagesController))
+                        elementController.ensureEditPageShown()
+                    }
+                }, 350L)
+                // 兜底：还是没上去就退回普通模式并把返回键菜单还回去，
+                // 宁可提示失败，也不留「touch 关着 + 返回键没菜单 + 面板不出现」的死局。
+                mainHandler.postDelayed({
+                    if (!elementController.isEditPageShowing()) {
+                        LimeLog.warning("CrownGesture: edit page not shown, bail out. mode=" + elementController.getMode())
+                        crownGestureTrace("6 面板仍未出现,退回普通模式")
+                        elementController.changeMode(ElementController.Mode.Normal)
+                        game.setcurrentBackKeyMenu(Game.BackKeyMenuMode.GAME_MENU)
+                        Toast.makeText(game, R.string.crown_edit_mode_failed, Toast.LENGTH_LONG).show()
+                    } else {
+                        LimeLog.info("CrownGesture: edit page shown")
+                        crownGestureTrace("6 编辑面板已显示")
+                    }
+                }, 1000L)
             }
-            // 一次补翻页：翻页动画可能被上一次被打断的切换抢掉。
-            mainHandler.postDelayed({
-                if (!elementController.isEditPageShowing()) {
-                    LimeLog.info("CrownGesture: retry openPage(pageEdit), mode=" + elementController.getMode())
-                    crownGestureTrace("5 补翻页,pageNow=" + crownPageNowTag(superPagesController))
-                    elementController.ensureEditPageShown()
-                }
-            }, 350L)
-            // 兜底：还是没上去就退回普通模式并把返回键菜单还回去，
-            // 宁可提示失败，也不留「touch 关着 + 返回键没菜单 + 面板不出现」的死局。
-            mainHandler.postDelayed({
-                if (!elementController.isEditPageShowing()) {
-                    LimeLog.warning("CrownGesture: edit page never shown, bail out. mode=" + elementController.getMode())
-                    crownGestureTrace("6 面板仍未出现,退回普通模式")
-                    elementController.changeMode(ElementController.Mode.Normal)
-                    game.setcurrentBackKeyMenu(Game.BackKeyMenuMode.GAME_MENU)
-                    Toast.makeText(game, R.string.crown_edit_mode_failed, Toast.LENGTH_LONG).show()
-                } else {
-                    LimeLog.info("CrownGesture: edit page shown")
-                    crownGestureTrace("6 编辑面板已显示")
-                }
-            }, 1000L)
         }
     }
 
