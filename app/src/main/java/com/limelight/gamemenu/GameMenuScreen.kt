@@ -1365,22 +1365,11 @@ private fun GameMenuHeader(
             }
             val crownShape = CircleShape
             val crownActive = state.crownEnabled
-            val crownTint = if (crownActive) {
-                appAccentColor()
-            } else {
-                // 王冠关闭时退回灰白，避免和「已开启」的主题色混在一起。
-                MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
-            }
-            val crownBackground = if (crownActive) {
-                appAccentColor().copy(alpha = 0.10f)
-            } else {
-                MaterialTheme.colorScheme.onSurface.copy(alpha = 0.06f)
-            }
-            val crownBorderColor = if (crownActive) {
-                appAccentColor().copy(alpha = 0.20f)
-            } else {
-                MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f)
-            }
+            val crownAccent = appAccentColor()
+            // 图标本身始终沿用项目原图（彩色），开关状态只体现在背景和描边上：
+            // 开启时跟随主题色——描边深、背景浅；关闭时与同级快捷图标（如透明度调节）完全一致。
+            val crownBackground = crownAccent.copy(alpha = if (crownActive) 0.18f else 0.06f)
+            val crownBorderColor = crownAccent.copy(alpha = if (crownActive) 0.52f else 0.18f)
             // 单击切换王冠，双击打开切换配置，长按直接进编辑按钮界面。
             // 单击要等过双击判定窗口才执行，否则一次双击会先白白开关一次王冠。
             val crownTapScope = rememberCoroutineScope()
@@ -1392,7 +1381,7 @@ private fun GameMenuHeader(
             Icon(
                 painter = painterResource(R.drawable.ic_super_crown),
                 contentDescription = state.crownToggleText,
-                tint = crownTint,
+                tint = Color.Unspecified,
                 modifier = Modifier
                     .then(crownGuideModifier)
                     .size(36.dp)
