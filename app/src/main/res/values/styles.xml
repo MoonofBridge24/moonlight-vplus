@@ -220,10 +220,7 @@
         <item name="android:colorAccent">?attr/appAccent</item>
         <item name="android:windowCloseOnTouchOutside">true</item>
         <item name="android:fitsSystemWindows">false</item>
-        <!-- 独立主题链（parent 是 AppCompat），需要自己声明强调色槽位默认值 -->
-        <item name="appAccent">@color/ui_shell_accent</item>
-        <item name="appAccentSoft">@color/ui_shell_accent_soft</item>
-        <item name="appAccentFocus">@color/ui_shell_accent_focus</item>
+        <!-- 强调色槽位不做兜底：本样式上面的 ?attr/appAccent 靠继承宿主 Activity 的 theme 解析 -->
     </style>
 
     <style name="VirtualKeyboardDialogStyle" parent="VirtualKeyboardDialogStyleBase" />
@@ -257,10 +254,7 @@
         <item name="preferenceTheme">@style/MyPreferenceThemeOverlay</item>
         <item name="android:buttonStyle">@style/AppButtonStyle</item>
         <item name="buttonStyle">@style/AppButtonStyle</item>
-        <!-- 独立主题链（parent 是 AppCompat），需要自己声明强调色槽位默认值 -->
-        <item name="appAccent">@color/ui_shell_accent</item>
-        <item name="appAccentSoft">@color/ui_shell_accent_soft</item>
-        <item name="appAccentFocus">@color/ui_shell_accent_focus</item>
+        <!-- 强调色同样不兜底：继承宿主主题的调色板，设置页才能跟着主题色走 -->
     </style>
 
     <!-- 自定义 Preference 主题：紧凑左缩进 (无 icon 不预留空间) -->
@@ -467,10 +461,8 @@
         <item name="buttonBarPositiveButtonStyle">@style/AppDialogButtonStyle</item>
         <item name="buttonBarNegativeButtonStyle">@style/AppDialogButtonStyle</item>
         <item name="buttonBarNeutralButtonStyle">@style/AppDialogButtonStyle</item>
-        <!-- 独立主题链（parent 是 AppCompat），需要自己声明强调色槽位默认值 -->
-        <item name="appAccent">@color/ui_shell_accent</item>
-        <item name="appAccentSoft">@color/ui_shell_accent_soft</item>
-        <item name="appAccentFocus">@color/ui_shell_accent_focus</item>
+        <!-- 强调色不在这里兜底：对话框主题先继承宿主 Activity 的 theme（ContextThemeWrapper 会
+             setTo 基主题）再套本样式，写死 @color/ui_shell_accent 会把运行时的主题色盖回品牌粉 -->
     </style>
 
     <style name="AppActionSheetAnimation">
@@ -549,10 +541,7 @@
         <item name="android:progressTint">?attr/appAccent</item>
         <item name="android:indeterminateTint">?attr/appAccent</item>
         <item name="android:indeterminateDrawable">@drawable/app_progress_indeterminate</item>
-        <!-- 独立主题链（parent 是 AppCompat），需要自己声明强调色槽位默认值 -->
-        <item name="appAccent">@color/ui_shell_accent</item>
-        <item name="appAccentSoft">@color/ui_shell_accent_soft</item>
-        <item name="appAccentFocus">@color/ui_shell_accent_focus</item>
+        <!-- 强调色不兜底：继承宿主主题的调色板 -->
     </style>
 
     <!-- 专门用于 iPerf3 对话框的样式 -->
@@ -577,10 +566,7 @@
         <item name="colorAccent">?attr/appAccent</item>
         <item name="android:colorControlActivated">?attr/appAccent</item>
         <item name="colorControlActivated">?attr/appAccent</item>
-        <!-- 独立主题链（parent 是 AppCompat），需要自己声明强调色槽位默认值 -->
-        <item name="appAccent">@color/ui_shell_accent</item>
-        <item name="appAccentSoft">@color/ui_shell_accent_soft</item>
-        <item name="appAccentFocus">@color/ui_shell_accent_focus</item>
+        <!-- 强调色不兜底：继承宿主主题的调色板 -->
     </style>
     <!-- 自定义标题文字样式 -->
     <style name="Iperf3DialogTitleText" parent="@style/RtlOverlay.DialogWindowTitle.AppCompat">
