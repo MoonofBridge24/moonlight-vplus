@@ -3333,7 +3333,14 @@ class StreamSettings : ThemedAppCompatActivity() {
             }
             findPreference<ListPreference>(BackgroundSource.KEY_SOURCE)?.onPreferenceChangeListener =
                 Preference.OnPreferenceChangeListener { _, newValue ->
-                    updateBackgroundPreferenceVisibility(newValue as? String)
+                    val sourceValue = newValue as? String
+                    updateBackgroundPreferenceVisibility(sourceValue)
+                    if (BackgroundSource.fromPrefValue(sourceValue) is BackgroundSource.Local) {
+                        // 来源选成本地图片后直接弹出选图，省掉「再点一次本地图片行」这一下
+                        Handler(Looper.getMainLooper()).postDelayed({
+                            localImagePicker?.performClick()
+                        }, 80L)
+                    }
                     true
                 }
             // MediaCodecList 枚举走 mediaserver binder IPC,主线程等待可能触发 ANR
