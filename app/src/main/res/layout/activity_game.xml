@@ -240,6 +240,7 @@
                 android:layout_marginEnd="12dp"
                 android:src="@drawable/ic_warning"
                 android:tint="#FFFFFF"
+                tools:ignore="UseAppTint"
                 android:contentDescription="@string/notification_icon"
                 android:background="@drawable/icon_pulse_background" />
 
@@ -295,7 +296,8 @@
                 android:layout_height="24dp"
                 android:contentDescription="@null"
                 android:src="@drawable/phc_gamepad"
-                android:tint="?attr/appAccent" />
+                android:tint="?attr/appAccent"
+                tools:ignore="UseAppTint" />
 
             <TextView
                 android:layout_width="wrap_content"

@@ -2,6 +2,7 @@
 <com.limelight.binding.input.advance_setting.superpage.SuperPageLayout
     xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="380dp"
     android:layout_height="match_parent"
     android:focusableInTouchMode="true"
@@ -171,7 +172,8 @@
                             android:layout_marginStart="8dp"
                             android:importantForAccessibility="no"
                             android:src="@drawable/phc_caret_right"
-                            android:tint="@color/crown_text_secondary" />
+                            android:tint="@color/crown_text_secondary"
+                            tools:ignore="UseAppTint" />
                     </LinearLayout>
 
                     <LinearLayout
@@ -190,7 +192,8 @@
                             android:padding="11dp"
                             android:scaleType="centerInside"
                             android:src="@drawable/phc_action_plus"
-                            android:tint="@color/crown_text_primary" />
+                            android:tint="@color/crown_text_primary"
+                            tools:ignore="UseAppTint" />
 
                         <ImageButton
                             android:id="@+id/rename_config_button"
@@ -202,7 +205,8 @@
                             android:padding="11dp"
                             android:scaleType="centerInside"
                             android:src="@drawable/phc_action_edit"
-                            android:tint="@color/crown_text_primary" />
+                            android:tint="@color/crown_text_primary"
+                            tools:ignore="UseAppTint" />
 
                         <ImageButton
                             android:id="@+id/copy_config_button"
@@ -214,7 +218,8 @@
                             android:padding="11dp"
                             android:scaleType="centerInside"
                             android:src="@drawable/phc_action_copy"
-                            android:tint="@color/crown_text_primary" />
+                            android:tint="@color/crown_text_primary"
+                            tools:ignore="UseAppTint" />
 
                         <ImageButton
                             android:id="@+id/delete_config_button"
@@ -226,7 +231,8 @@
                             android:padding="11dp"
                             android:scaleType="centerInside"
                             android:src="@drawable/phc_action_trash"
-                            android:tint="@color/app_action_sheet_danger" />
+                            android:tint="@color/app_action_sheet_danger"
+                            tools:ignore="UseAppTint" />
                     </LinearLayout>
 
                 </LinearLayout>
