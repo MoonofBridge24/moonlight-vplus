@@ -72,14 +72,14 @@ object AppDialogStyler {
     }
 
     fun tintButtons(dialog: Dialog, context: Context) {
-        val buttonTextColors = onAccentButtonTextColors(context)
+        val buttonTextColors = UiHelper.onAccentButtonTextColors(context)
         listOf(
             DialogInterface.BUTTON_POSITIVE,
             DialogInterface.BUTTON_NEGATIVE,
             DialogInterface.BUTTON_NEUTRAL
         ).forEach { buttonId ->
             findButton(dialog, buttonId)?.let { button ->
-                buttonTextColors?.let(button::setTextColor)
+                button.setTextColor(buttonTextColors)
                 installItemFeedback(button, context)
             }
         }
