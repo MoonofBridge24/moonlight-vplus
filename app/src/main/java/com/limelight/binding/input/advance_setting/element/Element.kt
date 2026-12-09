@@ -67,6 +67,13 @@ abstract class Element(attributesMap: Map<String, Any>, elementController: Eleme
         const val EDIT_COLOR_SELECTED = 0xff0112ff.toInt()
         const val ELEMENT_TYPE_WHEEL_PAD = 54
 
+        /**
+         * 选择页（分组按键「选择子按键」、智能隐藏「在屏幕上选择按键」）里虚线框的颜色：
+         * 未选中为橙色、已选中为深蓝，固定不跟随主题色，进入选择页时统一刷新。
+         */
+        fun selectEditColor(chosen: Boolean): Int =
+            if (chosen) EDIT_COLOR_SELECTED else EDIT_COLOR_SELECT
+
         // 在编辑模式下，如果元素被按住超过系统定义的长按时间，就允许拖动，
         // 以避免用户想打开按键设置而不是移动按键
         private const val DRAG_EDIT_LONG_PRESS_TIMEOUT = 250L

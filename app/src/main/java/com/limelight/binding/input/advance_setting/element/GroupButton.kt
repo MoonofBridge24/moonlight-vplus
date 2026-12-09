@@ -832,7 +832,7 @@ class GroupButton(attributesMap: Map<String, Any>,
                 // 如果点击的元素已经是子元素，则将其移除
                 if (childElementList.contains(element)) {
                     deleteChildElement(element)
-                    element.setEditColor(EDIT_COLOR_SELECT)
+                    element.setEditColor(Element.selectEditColor(false))
                 } else {
                     // 准备添加新元素前，检查该元素是否为本组按键自身
                     if (element === groupButton) {
@@ -841,12 +841,16 @@ class GroupButton(attributesMap: Map<String, Any>,
                     } else {
                         // 如果不是自身，则正常添加为子元素
                         addChildElement(element)
-                        element.setEditColor(EDIT_COLOR_SELECTED)
+                        element.setEditColor(Element.selectEditColor(true))
                     }
                 }
                 element.invalidate()
             }
-            for (element in childElementList) element.setEditColor(EDIT_COLOR_SELECTED)
+            // 进选择页时把所有按键刷成「未选中」橙色，再把本组已有的子按键刷成「已选中」深蓝；
+            // 这两个颜色是固定状态色，不随主题色变化。
+            for (element in elementController.elements)
+                element.setEditColor(Element.selectEditColor(false))
+            for (element in childElementList) element.setEditColor(Element.selectEditColor(true))
             for (element in elementController.elements)
                 element.setElementSelectedCallBack(elementSelectedCallBack)
 

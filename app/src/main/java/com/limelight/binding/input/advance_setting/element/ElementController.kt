@@ -844,7 +844,8 @@ class ElementController(private val controllerManager: ControllerManager, layout
         fun paint(element: Element) {
             val id = element.elementId
             val chosen = id != null && selected.contains(id)
-            element.setEditColor(element.accentEditColor(if (chosen) 0xFF else 0xF0))
+            // 与分组按键的选择页保持一致：橙色表示未选中，深蓝表示已选中，不跟随主题色
+            element.setEditColor(Element.selectEditColor(chosen))
             element.invalidate()
         }
 
@@ -1822,7 +1823,8 @@ class ElementController(private val controllerManager: ControllerManager, layout
                 elementsLayout.removeView(editGridView)
                 this.mode = Mode.Select
                 for (element in elementList) {
-                    element.setEditColor(element.accentEditColor(0xFF))
+                    // 选择页统一用固定的状态色，避免和主题色混淆
+                    element.setEditColor(Element.selectEditColor(false))
                     element.invalidate()
                 }
             }
@@ -1835,7 +1837,7 @@ class ElementController(private val controllerManager: ControllerManager, layout
             if (mode === Mode.Edit) {
                 element.setEditColor(element.accentEditColor(0xF0))
             } else if (mode === Mode.Select) {
-                element.setEditColor(element.accentEditColor(0xFF))
+                element.setEditColor(Element.selectEditColor(false))
             }
 
             element.invalidate()
