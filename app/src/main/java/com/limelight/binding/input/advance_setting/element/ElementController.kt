@@ -417,8 +417,13 @@ class ElementController(private val controllerManager: ControllerManager, layout
         returnToCrownMenuAfterEdit = null
         changeMode(Mode.Normal)
         if (returnToCrownMenu != null) {
-            // 从王冠图标进来的这条路径：不碰返回键菜单，收掉页栈后回到 V+ Game Menu 的王冠面板。
-            controllerManager.pageSuperMenuController!!.open()
+            // 从长按王冠图标 / 王冠返回键进来的这条路径：收掉编辑页后直接回 V+ Game Menu 的王冠子菜单，
+            // 中途不经过王冠配置页（page_super_menu），返回键回绑到 V+ 菜单。
+            val pages = controllerManager.superPagesController!!
+            if (pages.pageNow !== pages.pageNull) {
+                pages.returnOperation()
+            }
+            game.setcurrentBackKeyMenu(Game.BackKeyMenuMode.GAME_MENU)
             returnToCrownMenu()
             return
         }
@@ -1733,9 +1738,9 @@ class ElementController(private val controllerManager: ControllerManager, layout
      * 返回键绑定到编辑按键布局页：已经在编辑态就补翻一次页，否则按长按王冠图标的同一路径
      * 进入编辑态并直接停在编辑页。
      */
-    fun showEditLayoutPageFromBackKey(): Boolean {
+    fun showEditLayoutPageFromBackKey(onReturnToCrownMenu: (() -> Unit)? = null): Boolean {
         if (mode !== Mode.Edit) {
-            enterEditMode(landOnEditPage = true)
+            enterEditMode(landOnEditPage = true, onReturnToCrownMenu = onReturnToCrownMenu)
         }
         return ensureEditPageShown()
     }
