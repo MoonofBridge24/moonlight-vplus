@@ -67,7 +67,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="44dp"
                     android:layout_marginVertical="3dp"
-                    android:textColor="#B3FFFFFF"
+                    android:textColor="@color/crown_text_primary"
                     style="@style/KeyboardKeyStyle"
                     android:text="@string/layout_page_device_text_5f411"/>
                 <TextView
@@ -294,28 +294,32 @@
                             android:gravity="center"
                             android:tag="lt"
                             android:text="LT"
-                            android:background="@drawable/crown_gamepad_key_selector"/>
+                            android:background="@drawable/crown_gamepad_key_selector"
+                            android:textColor="@color/crown_text_primary" />
                         <TextView
                             android:layout_width="60dp"
                             android:layout_height="40dp"
                             android:gravity="center"
                             android:tag="g256"
                             android:text="LB"
-                            android:background="@drawable/crown_gamepad_key_selector"/>
+                            android:background="@drawable/crown_gamepad_key_selector"
+                            android:textColor="@color/crown_text_primary" />
                         <TextView
                             android:layout_width="60dp"
                             android:layout_height="40dp"
                             android:gravity="center"
                             android:tag="g512"
                             android:text="RB"
-                            android:background="@drawable/crown_gamepad_key_selector"/>
+                            android:background="@drawable/crown_gamepad_key_selector"
+                            android:textColor="@color/crown_text_primary" />
                         <TextView
                             android:layout_width="60dp"
                             android:layout_height="40dp"
                             android:gravity="center"
                             android:tag="rt"
                             android:text="RT"
-                            android:background="@drawable/crown_gamepad_key_selector"/>
+                            android:background="@drawable/crown_gamepad_key_selector"
+                            android:textColor="@color/crown_text_primary" />
                     </LinearLayout>
                     <LinearLayout
                         android:orientation="horizontal"
@@ -335,7 +339,8 @@
                                 android:text="LS"
                                 android:textSize="11sp"
                                 android:contentDescription="@string/crown_key_left_stick_description"
-                                android:background="@drawable/crown_gamepad_stick_selector" />
+                                android:background="@drawable/crown_gamepad_stick_selector"
+                            android:textColor="@color/crown_text_primary" />
                             <TextView
                                 android:layout_width="56dp"
                                 android:layout_height="56dp"
@@ -345,7 +350,8 @@
                                 android:text="RS"
                                 android:textSize="11sp"
                                 android:contentDescription="@string/crown_key_right_stick_description"
-                                android:background="@drawable/crown_gamepad_stick_selector" />
+                                android:background="@drawable/crown_gamepad_stick_selector"
+                            android:textColor="@color/crown_text_primary" />
                         </LinearLayout>
                         <LinearLayout
                             android:orientation="horizontal"
@@ -429,7 +435,8 @@
                                     android:gravity="center"
                                     android:tag="g32768"
                                     android:text="Y"
-                                    android:background="@drawable/crown_gamepad_face_selector"/>
+                                    android:background="@drawable/crown_gamepad_face_selector"
+                            android:textColor="@color/crown_text_primary" />
                                 <View
                                     android:layout_width="40dp"
                                     android:layout_height="40dp" />
@@ -444,7 +451,8 @@
                                     android:gravity="center"
                                     android:tag="g16384"
                                     android:text="X"
-                                    android:background="@drawable/crown_gamepad_face_selector"/>
+                                    android:background="@drawable/crown_gamepad_face_selector"
+                            android:textColor="@color/crown_text_primary" />
                                 <View
                                     android:layout_width="40dp"
                                     android:layout_height="40dp" />
@@ -454,7 +462,8 @@
                                     android:gravity="center"
                                     android:tag="g8192"
                                     android:text="B"
-                                    android:background="@drawable/crown_gamepad_face_selector"/>
+                                    android:background="@drawable/crown_gamepad_face_selector"
+                            android:textColor="@color/crown_text_primary" />
                             </LinearLayout>
                             <LinearLayout
                                 android:orientation="horizontal"
@@ -469,7 +478,8 @@
                                     android:gravity="center"
                                     android:tag="g4096"
                                     android:text="A"
-                                    android:background="@drawable/crown_gamepad_face_selector"/>
+                                    android:background="@drawable/crown_gamepad_face_selector"
+                            android:textColor="@color/crown_text_primary" />
                                 <View
                                     android:layout_width="40dp"
                                     android:layout_height="40dp" />
@@ -488,14 +498,16 @@
                             android:gravity="center"
                             android:tag="g64"
                             android:text="L3"
-                            android:background="@drawable/crown_gamepad_key_selector"/>
+                            android:background="@drawable/crown_gamepad_key_selector"
+                            android:textColor="@color/crown_text_primary" />
                         <TextView
                             android:layout_width="48dp"
                             android:layout_height="40dp"
                             android:gravity="center"
                             android:tag="g32"
                             android:text="@string/crown_key_back_short"
-                            android:background="@drawable/crown_gamepad_key_selector"/>
+                            android:background="@drawable/crown_gamepad_key_selector"
+                            android:textColor="@color/crown_text_primary" />
                         <TextView
                             android:layout_width="60dp"
                             android:layout_height="40dp"
@@ -503,21 +515,24 @@
                             android:tag="g1024"
                             android:text="@string/crown_key_guide_short"
                             android:contentDescription="@string/crown_key_guide_description"
-                            android:background="@drawable/crown_gamepad_key_selector"/>
+                            android:background="@drawable/crown_gamepad_key_selector"
+                            android:textColor="@color/crown_text_primary" />
                         <TextView
                             android:layout_width="48dp"
                             android:layout_height="40dp"
                             android:gravity="center"
                             android:tag="g16"
                             android:text="@string/crown_key_start_short"
-                            android:background="@drawable/crown_gamepad_key_selector"/>
+                            android:background="@drawable/crown_gamepad_key_selector"
+                            android:textColor="@color/crown_text_primary" />
                         <TextView
                             android:layout_width="42dp"
                             android:layout_height="40dp"
                             android:gravity="center"
                             android:tag="g128"
                             android:text="R3"
-                            android:background="@drawable/crown_gamepad_key_selector"/>
+                            android:background="@drawable/crown_gamepad_key_selector"
+                            android:textColor="@color/crown_text_primary" />
                     </LinearLayout>
                 </LinearLayout>
 

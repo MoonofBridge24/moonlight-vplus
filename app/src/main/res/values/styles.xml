@@ -63,6 +63,8 @@
     <!-- Default filled button: regular actions use the shared 12dp radius. -->
     <style name="AppButtonStyle" parent="android:Widget.Button">
         <item name="android:background">@drawable/app_button_background</item>
+        <item name="android:backgroundTint">@null</item>
+        <item name="android:backgroundTintMode">@null</item>
         <item name="android:minHeight">40dp</item>
         <item name="android:paddingLeft">12dp</item>
         <item name="android:paddingRight">12dp</item>
@@ -515,6 +517,10 @@
     <!-- 通用按钮样式 -->
     <style name="AppDialogButtonStyle" parent="android:Widget.Button">
         <item name="android:background">@drawable/game_menu_button_bg</item>
+        <!-- 主题的 buttonStyle/colorButtonNormal 会给 Button 挂 backgroundTint，
+             把强调色 selector 染成一块浅底，白字就成了白底白字 -->
+        <item name="android:backgroundTint">@null</item>
+        <item name="android:backgroundTintMode">@null</item>
         <item name="android:textColor">@color/app_dialog_title_color</item>
         <item name="android:textSize">14sp</item>
         <item name="android:textStyle">bold</item>

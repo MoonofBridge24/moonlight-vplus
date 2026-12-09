@@ -79,6 +79,8 @@ object AppDialogStyler {
             DialogInterface.BUTTON_NEUTRAL
         ).forEach { buttonId ->
             findButton(dialog, buttonId)?.let { button ->
+                // 主题的 colorButtonNormal 会把强调色 selector 染成浅底，白字就成了白底白字
+                button.backgroundTintList = null
                 button.setTextColor(buttonTextColors)
                 installItemFeedback(button, context)
             }

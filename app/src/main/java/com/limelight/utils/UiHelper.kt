@@ -37,7 +37,9 @@ import androidx.core.content.edit
 object UiHelper {
 
     private const val TV_VERTICAL_PADDING_DP = 15
-    private const val DARK_INK_LUMINANCE_LIMIT = 0.45f
+    // WCAG 的 0.179 太松、0.45 太严：品牌粉 #FF6B9D 亮度约 0.34，白字对比度只有 2.7:1，
+    // 压深墨才有 5.5:1；只有真正深的强调色才值得上白字。
+    private const val DARK_INK_LUMINANCE_LIMIT = 0.28f
     private const val ON_ACCENT_PRESSED_ALPHA = 0.70f
     private const val ON_ACCENT_DISABLED_ALPHA = 0.38f
     private const val TV_HORIZONTAL_PADDING_DP = 15
