@@ -295,7 +295,7 @@
                 android:layout_height="24dp"
                 android:contentDescription="@null"
                 android:src="@drawable/phc_gamepad"
-                app:tint="?attr/appAccent" />
+                android:tint="?attr/appAccent" />
 
             <TextView
                 android:layout_width="wrap_content"

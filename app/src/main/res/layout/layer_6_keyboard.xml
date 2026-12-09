@@ -1,6 +1,5 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/layer_6_keyboard"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
@@ -70,7 +69,7 @@
                 android:padding="6dp"
                 android:scaleType="centerInside"
                 android:src="@drawable/ic_keyboard_opacity"
-                app:tint="@color/crown_text_secondary" />
+                android:tint="@color/crown_text_secondary" />
 
             <ImageButton
                 android:id="@+id/btn_keyboard_mini"
@@ -88,7 +87,7 @@
                 android:padding="6dp"
                 android:scaleType="centerInside"
                 android:src="@drawable/ic_keyboard_mini"
-                app:tint="@color/crown_text_secondary" />
+                android:tint="@color/crown_text_secondary" />
 
             <ImageButton
                 android:id="@+id/btn_keyboard_resize"
@@ -106,7 +105,7 @@
                 android:padding="6dp"
                 android:scaleType="centerInside"
                 android:src="@drawable/ic_keyboard_resize"
-                app:tint="@color/crown_text_secondary" />
+                android:tint="@color/crown_text_secondary" />
 
             <ImageButton
                 android:id="@+id/btn_keyboard_hide"
@@ -124,7 +123,7 @@
                 android:padding="6dp"
                 android:scaleType="centerInside"
                 android:src="@drawable/ic_keyboard_hide"
-                app:tint="@color/crown_text_secondary" />
+                android:tint="@color/crown_text_secondary" />
         </LinearLayout>
 
         <FrameLayout

@@ -171,7 +171,7 @@
                             android:layout_marginStart="8dp"
                             android:importantForAccessibility="no"
                             android:src="@drawable/phc_caret_right"
-                            app:tint="@color/crown_text_secondary" />
+                            android:tint="@color/crown_text_secondary" />
                     </LinearLayout>
 
                     <LinearLayout
@@ -190,7 +190,7 @@
                             android:padding="11dp"
                             android:scaleType="centerInside"
                             android:src="@drawable/phc_action_plus"
-                            app:tint="@color/crown_text_primary" />
+                            android:tint="@color/crown_text_primary" />
 
                         <ImageButton
                             android:id="@+id/rename_config_button"
@@ -202,7 +202,7 @@
                             android:padding="11dp"
                             android:scaleType="centerInside"
                             android:src="@drawable/phc_action_edit"
-                            app:tint="@color/crown_text_primary" />
+                            android:tint="@color/crown_text_primary" />
 
                         <ImageButton
                             android:id="@+id/copy_config_button"
@@ -214,7 +214,7 @@
                             android:padding="11dp"
                             android:scaleType="centerInside"
                             android:src="@drawable/phc_action_copy"
-                            app:tint="@color/crown_text_primary" />
+                            android:tint="@color/crown_text_primary" />
 
                         <ImageButton
                             android:id="@+id/delete_config_button"
@@ -226,7 +226,7 @@
                             android:padding="11dp"
                             android:scaleType="centerInside"
                             android:src="@drawable/phc_action_trash"
-                            app:tint="@color/app_action_sheet_danger" />
+                            android:tint="@color/app_action_sheet_danger" />
                     </LinearLayout>
 
                 </LinearLayout>
