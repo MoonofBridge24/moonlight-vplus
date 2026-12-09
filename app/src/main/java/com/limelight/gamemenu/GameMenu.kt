@@ -1098,20 +1098,6 @@ class GameMenu(
                     landOnEditPage = true,
                     onReturnToCrownMenu = { game.reopenCrownGameMenu(device) }
                 )
-                val mainHandler = Handler(Looper.getMainLooper())
-                // 翻页动画可能被上一次被打断的切换抢掉，补一次。
-                mainHandler.postDelayed({
-                    if (!elementController.isEditPageShowing()) {
-                        elementController.ensureEditPageShown()
-                    }
-                }, 350L)
-                // 还是没上来就退回普通模式并提示，不留「touch 关着 + 面板不出现」的死局。
-                mainHandler.postDelayed({
-                    if (!elementController.isEditPageShowing()) {
-                        elementController.changeMode(ElementController.Mode.Normal)
-                        Toast.makeText(game, R.string.crown_edit_mode_failed, Toast.LENGTH_LONG).show()
-                    }
-                }, 1000L)
             }
         }
     }

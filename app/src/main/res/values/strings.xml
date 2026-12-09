@@ -1093,7 +1093,6 @@
     <string name="crown_toggle_button">Crown</string>
     <string name="crown_mode_normal">Crown Off</string>
     <string name="crown_mode_crown">Crown On</string>
-    <string name="crown_edit_mode_failed">Crown edit mode could not open. Touch restored.</string>
     <string name="crown_switch_to_normal">Disable Crown</string>
     <string name="crown_switch_to_crown">Enable Crown</string>
     <string name="game_menu_crown_function">Crown</string>
