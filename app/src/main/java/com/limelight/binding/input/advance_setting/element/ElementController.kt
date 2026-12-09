@@ -107,6 +107,8 @@ class ElementController(private val controllerManager: ControllerManager, layout
     private var smartHideHideWhenLockedExclude = false
     private val smartHiddenElementIds = HashSet<Long>()
     private var hostCursorVisible: Boolean? = null
+    /** 程序回写编辑页那个外显开关时置位，免得触发监听器把状态又翻回去 */
+    private var bindingSmartHideSwitch = false
 
     init {
         this.pageEdit = LayoutInflater.from(context).inflate(R.layout.page_edit, null) as SuperPageLayout
@@ -345,11 +347,27 @@ class ElementController(private val controllerManager: ControllerManager, layout
             GroupButton.getInitialInfo())
         bindAddElementButton(R.id.page_edit_add_visibility_toggle_button,
             VisibilityToggleButton.getInitialInfo())
-        val smartHideRow = pageEdit.findViewById<View>(R.id.page_edit_smart_hide_row)
-        if (smartHideRow != null) {
-            smartHideRow.setOnClickListener(object : View.OnClickListener {
+        val smartHideEntry = pageEdit.findViewById<View>(R.id.page_edit_smart_hide_entry)
+        if (smartHideEntry != null) {
+            // 左侧区域进配置页，右侧开关只负责开关，两个点击目标互不干扰。
+            smartHideEntry.setOnClickListener(object : View.OnClickListener {
                 override fun onClick(v: View) {
                     showSmartHideDialog()
+                }
+            })
+        }
+        val smartHideSwitch = pageEdit.findViewById<SwitchCompat?>(R.id.page_edit_smart_hide_switch)
+        if (smartHideSwitch != null) {
+            AppSwitchStyle.apply(smartHideSwitch)
+            smartHideSwitch.isChecked = smartHideEnabled
+            smartHideSwitch.setOnCheckedChangeListener(object : CompoundButton.OnCheckedChangeListener {
+                override fun onCheckedChanged(buttonView: CompoundButton, isChecked: Boolean) {
+                    if (bindingSmartHideSwitch) return
+                    if (smartHideEnabled == isChecked) return
+                    smartHideEnabled = isChecked
+                    saveSmartHideSettings()
+                    applySmartHide()
+                    updateSmartHideSummary()
                 }
             })
         }
@@ -598,6 +616,16 @@ class ElementController(private val controllerManager: ControllerManager, layout
     private fun updateSmartHideSummary() {
         val summaryView = pageEdit.findViewById<View>(R.id.page_edit_smart_hide_summary) as? TextView
         summaryView?.text = describeSmartHideState()
+        syncSmartHideSwitch()
+    }
+
+    /** 编辑页外显的智能隐藏开关与设置对话框保持同一份状态。 */
+    private fun syncSmartHideSwitch() {
+        val switchView = pageEdit.findViewById<SwitchCompat?>(R.id.page_edit_smart_hide_switch) ?: return
+        if (switchView.isChecked == smartHideEnabled) return
+        bindingSmartHideSwitch = true
+        switchView.isChecked = smartHideEnabled
+        bindingSmartHideSwitch = false
     }
 
     private fun describeSmartHideState(): String {
@@ -1699,6 +1727,17 @@ class ElementController(private val controllerManager: ControllerManager, layout
         val superPagesController = controllerManager.superPagesController ?: return false
         superPagesController.openNewPage(pageEdit)
         return isEditPageShowing()
+    }
+
+    /**
+     * 返回键绑定到编辑按键布局页：已经在编辑态就补翻一次页，否则按长按王冠图标的同一路径
+     * 进入编辑态并直接停在编辑页。
+     */
+    fun showEditLayoutPageFromBackKey(): Boolean {
+        if (mode !== Mode.Edit) {
+            enterEditMode(landOnEditPage = true)
+        }
+        return ensureEditPageShown()
     }
 
     fun open() {

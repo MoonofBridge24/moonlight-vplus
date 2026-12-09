@@ -1092,6 +1092,8 @@ class GameMenu(
         val elementController = controllerManager.elementController ?: return
         Handler(Looper.getMainLooper()).post {
             runCrownGestureAction {
+                // 返回键绑到编辑按键布局页，退出编辑后仍能靠返回键回到这里
+                game.setcurrentBackKeyMenu(Game.BackKeyMenuMode.CROWN_EDIT)
                 elementController.enterEditMode(
                     landOnEditPage = true,
                     onReturnToCrownMenu = { game.reopenCrownGameMenu(device) }

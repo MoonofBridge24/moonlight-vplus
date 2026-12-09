@@ -2737,6 +2737,7 @@ Tap again to replace it.</string>
     <!-- Crown smart hide -->
     <string name="crown_edit_section_visibility">Visibility</string>
     <string name="crown_smart_hide_title">Smart hide</string>
+    <string name="crown_smart_hide_edit_row_summary">Tap the label to configure which buttons to hide</string>
     <string name="crown_smart_hide_dialog_title">Smart hide</string>
     <string name="crown_smart_hide_enable">Enable smart hide</string>
     <string name="crown_smart_hide_title_hide_unlocked">Hide while the mouse is unlocked</string>

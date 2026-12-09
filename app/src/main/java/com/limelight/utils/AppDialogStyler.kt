@@ -73,6 +73,7 @@ object AppDialogStyler {
 
     fun tintButtons(dialog: Dialog, context: Context) {
         val buttonTextColors = UiHelper.onAccentButtonTextColors(context)
+        val plainTextColor = ContextCompat.getColor(context, R.color.crown_text_primary)
         listOf(
             DialogInterface.BUTTON_POSITIVE,
             DialogInterface.BUTTON_NEGATIVE,
@@ -81,7 +82,14 @@ object AppDialogStyler {
             findButton(dialog, buttonId)?.let { button ->
                 // 主题的 colorButtonNormal 会把强调色 selector 染成浅底，白字就成了白底白字
                 button.backgroundTintList = null
-                button.setTextColor(buttonTextColors)
+                // 确定按钮用主题色实心底（强对比，不需要额外描边）；其余按钮给灰描边，让人看得出是按钮
+                if (buttonId == DialogInterface.BUTTON_POSITIVE) {
+                    button.setBackgroundResource(R.drawable.game_menu_button_bg)
+                    button.setTextColor(buttonTextColors)
+                } else {
+                    button.setBackgroundResource(R.drawable.app_dialog_button_outline_bg)
+                    button.setTextColor(plainTextColor)
+                }
                 installItemFeedback(button, context)
             }
         }

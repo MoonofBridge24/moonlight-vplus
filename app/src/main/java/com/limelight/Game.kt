@@ -372,7 +372,7 @@ class Game : ThemedComponentActivity(), SurfaceHolder.Callback,
     private var audioRenderer: com.limelight.binding.audio.SmartAudioRenderer? = null
 
     enum class BackKeyMenuMode {
-        GAME_MENU, CROWN_MODE, NO_MENU, NO_MENU_LOCKED
+        GAME_MENU, CROWN_MODE, NO_MENU, NO_MENU_LOCKED, CROWN_EDIT
     }
 
     fun setcurrentBackKeyMenu(currentBackKeyMenu: BackKeyMenuMode) {
@@ -3946,6 +3946,11 @@ class Game : ThemedComponentActivity(), SurfaceHolder.Callback,
                 false
             }
             BackKeyMenuMode.NO_MENU_LOCKED -> false
+            BackKeyMenuMode.CROWN_EDIT -> {
+                // 返回键绑定到编辑按键布局页：在编辑态就把页翻回来，否则按长按王冠那条路进编辑态
+                controllerManager?.elementController?.showEditLayoutPageFromBackKey()
+                false
+            }
             BackKeyMenuMode.GAME_MENU -> showGameMenuDialog(device, openedFromUsbShortcut = openedFromUsbShortcut)
         }
     }

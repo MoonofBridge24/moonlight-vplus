@@ -2657,6 +2657,7 @@
     <!-- 皇冠智能隐藏 -->
     <string name="crown_edit_section_visibility">按键显示/隐藏</string>
     <string name="crown_smart_hide_title">智能隐藏</string>
+    <string name="crown_smart_hide_edit_row_summary">点击左侧配置要隐藏的按键</string>
     <string name="crown_smart_hide_dialog_title">智能隐藏</string>
     <string name="crown_smart_hide_enable">启用智能隐藏</string>
     <string name="crown_smart_hide_title_hide_unlocked">鼠标解锁时隐藏</string>

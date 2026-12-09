@@ -1380,6 +1380,7 @@
     <!-- 皇冠智慧隱藏 -->
     <string name="crown_edit_section_visibility">按鍵顯示/隱藏</string>
     <string name="crown_smart_hide_title">智慧隱藏</string>
+    <string name="crown_smart_hide_edit_row_summary">點擊左側設定要隱藏的按鍵</string>
     <string name="crown_smart_hide_dialog_title">智慧隱藏</string>
     <string name="crown_smart_hide_enable">啟用智慧隱藏</string>
     <string name="crown_smart_hide_title_hide_unlocked">滑鼠解鎖時隱藏</string>

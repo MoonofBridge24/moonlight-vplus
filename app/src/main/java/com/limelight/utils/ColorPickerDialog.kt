@@ -165,7 +165,7 @@ class ColorPickerDialog(
         })
         buttonLayout.addView(Button(context).apply {
             setText(R.string.game_menu_ok)
-            styleActionButton(this)
+            styleActionButton(this, primary = true)
             setOnClickListener {
                 listener?.onColorSelected(getColor())
                 dismiss()
@@ -405,15 +405,23 @@ class ColorPickerDialog(
         }
     }
 
-    private fun styleActionButton(button: Button) {
+    private fun styleActionButton(button: Button, primary: Boolean = false) {
         button.isAllCaps = false
         button.textSize = 13f
-        button.setTextColor(color(R.color.crown_text_primary))
-        button.background = rounded(
-            color(R.color.crown_input_background),
-            dpToPx(8).toFloat(),
-            color(R.color.crown_input_border)
-        )
+        if (primary) {
+            // 确定键用主题色实心：强对比底色本身就能表达「主操作」，不必再画描边
+            button.backgroundTintList = null
+            button.setTextColor(UiHelper.onAccentButtonTextColors(context))
+            button.background = rounded(UiHelper.accentColor(context), dpToPx(8).toFloat())
+        } else {
+            // 其余按钮统一灰描边 + 浅底，免得整片白底看不出这是按钮
+            button.setTextColor(color(R.color.crown_text_primary))
+            button.background = rounded(
+                color(R.color.crown_input_background),
+                dpToPx(8).toFloat(),
+                color(R.color.ui_shell_outline_strong)
+            )
+        }
         button.minWidth = 0
         button.minimumWidth = 0
     }
