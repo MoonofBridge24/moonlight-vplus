@@ -292,7 +292,7 @@
                         android:layout_width="0dp"
                         android:layout_height="match_parent"
                         android:layout_weight="1"
-                        android:background="?attr/selectableItemBackground"
+                        android:background="@drawable/app_dialog_list_item_bg"
                         android:clickable="true"
                         android:focusable="true"
                         android:gravity="center_vertical"
@@ -326,6 +326,8 @@
                     <com.limelight.utils.AppSwitchView
                         style="@style/CrownSwitchRowControl"
                         android:id="@+id/page_edit_smart_hide_switch"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
                         android:textOff=""
                         android:textOn="" />
                 </LinearLayout>
