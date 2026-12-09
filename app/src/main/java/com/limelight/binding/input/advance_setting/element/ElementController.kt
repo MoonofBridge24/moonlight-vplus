@@ -863,8 +863,22 @@ class ElementController(private val controllerManager: ControllerManager, layout
             paint(element)
         }
         pages.openNewPage(pageNull)
+        // 点选期间借用返回键，开始前把现场记下来、结束后原样还回去：
+        // 1) pageNull 原来的返回绑定 —— 不还的话这套回调会一直挂着，之后每次返回都重跑一遍；
+        // 2) 返回键路由 —— 从编辑布局页进来时是 CROWN_EDIT，返回键会直接翻回编辑页而绕过下面的监听器
+        //    （于是点选完回不到列表、也确认不了选了什么），点选期间改绑到 CROWN_MODE 走 returnOperation()
+        val previousReturnListener = pageNull.getPageReturnListener()
+        val previousBackKeyMode = game.getCurrentBackKeyMenuMode()
+        var selectionFinished = false
+        game.setcurrentBackKeyMenu(Game.BackKeyMenuMode.CROWN_MODE)
         pageNull.setPageReturnListener(object : SuperPageLayout.ReturnListener {
             override fun returnCallBack() {
+                if (selectionFinished) {
+                    return
+                }
+                selectionFinished = true
+                pageNull.setPageReturnListener(previousReturnListener)
+                game.setcurrentBackKeyMenu(previousBackKeyMode)
                 for (element in elementList) {
                     element.setElementSelectedCallBack(null)
                     element.setEditColor(element.accentEditColor(0xF0))

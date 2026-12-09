@@ -107,6 +107,9 @@ open class SuperPageLayout : FrameLayout {
         this.returnListener = listener
     }
 
+    /** 临时接管返回键的调用方需要能拿到原绑定，用完原样还回去。 */
+    fun getPageReturnListener(): ReturnListener? = returnListener
+
     fun startAnimator(startX: Float, endX: Float, animatorListenerAdapter: AnimatorListenerAdapter) {
         // Animate x, exactly the property SuperPagesController uses to position pages.
         // Never "normalize" translationX here: View.x is defined as left + translationX,
