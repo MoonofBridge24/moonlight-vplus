@@ -49,6 +49,14 @@ class LocalImagePickerPreference : Preference {
     }
 
     /**
+     * 供其它代码主动拉起选图（例如「背景图来源」切到本地图片时直接弹）。
+     * 不要从外部调 performClick()：那是 androidx.preference 的受限 API，lint 会直接报错。
+     */
+    fun launchPicker() {
+        openImagePicker()
+    }
+
+    /**
      * 打开图片选择器
      * 使用 ACTION_GET_CONTENT 可以让用户自己选择是用"相册"选还是用"文件管理器"选
      */

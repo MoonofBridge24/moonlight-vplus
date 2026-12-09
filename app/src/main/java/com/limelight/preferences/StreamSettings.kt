@@ -3338,7 +3338,7 @@ class StreamSettings : ThemedAppCompatActivity() {
                     if (BackgroundSource.fromPrefValue(sourceValue) is BackgroundSource.Local) {
                         // 来源选成本地图片后直接弹出选图，省掉「再点一次本地图片行」这一下
                         Handler(Looper.getMainLooper()).postDelayed({
-                            localImagePicker?.performClick()
+                            localImagePicker?.launchPicker()
                         }, 80L)
                     }
                     true
