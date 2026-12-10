@@ -273,6 +273,14 @@ class ElementController(private val controllerManager: ControllerManager, layout
         return selectedElement === element
     }
 
+    /**
+     * 释放选中高亮。编辑态的高亮完全由 selectedElement 驱动，退出某个按键的配置页后
+     * 不把它清掉，那个按键就会一直带着选框和尺寸角标，直到下一次点选别的按键。
+     */
+    private fun releaseSelectedElement() {
+        setSelectedElement(null)
+    }
+
     // 获取拖动编辑开关状态的方法
     fun isDragEditEnabled(): Boolean {
         return dragEditEnabled
@@ -1160,6 +1168,8 @@ class ElementController(private val controllerManager: ControllerManager, layout
         if (elementSettingPage === controllerManager.superPagesController!!.pageNow) {
             controllerManager.superPagesController!!.openNewPage(
                 controllerManager.superPagesController!!.pageNull)
+            // 再次点选同一个按键收起配置页：高亮要一起收掉
+            releaseSelectedElement()
         } else {
             // 摇杆互转后立刻打开的是新元素的页面，此时 selectedElement 还指着旧元素，
             // 标题与预览必须按调用方传入的元素绑定，否则会沿用上一页的类型名。
@@ -1179,6 +1189,8 @@ class ElementController(private val controllerManager: ControllerManager, layout
             elementSettingPage.setPageReturnListener(object : SuperPageLayout.ReturnListener {
                 override fun returnCallBack() {
                     controllerManager.superPagesController!!.openNewPage(controllerManager.superPagesController!!.pageNull)
+                    // 返回键退出配置页：同样释放高亮，否则返回编辑面板时按键还亮着
+                    releaseSelectedElement()
                 }
             })
         }
@@ -1745,6 +1757,9 @@ class ElementController(private val controllerManager: ControllerManager, layout
      */
     fun ensureEditPageShown(): Boolean {
         val superPagesController = controllerManager.superPagesController ?: return false
+        // 返回键这条路径是直接翻回编辑页，不经过按键配置页的返回监听器，
+        // 高亮必须在这里一并释放，否则按键会一直亮着。
+        releaseSelectedElement()
         superPagesController.openNewPage(pageEdit)
         return isEditPageShowing()
     }
@@ -1763,6 +1778,7 @@ class ElementController(private val controllerManager: ControllerManager, layout
     fun open() {
         val superPagesController = controllerManager.superPagesController!!
         val pageNull = superPagesController.pageNull
+        releaseSelectedElement()
         superPagesController.openNewPage(pageNull)
         pageNull.setPageReturnListener(object : SuperPageLayout.ReturnListener {
             override fun returnCallBack() {
@@ -1784,6 +1800,7 @@ class ElementController(private val controllerManager: ControllerManager, layout
     private fun openEditPageDirectly() {
         val superPagesController = controllerManager.superPagesController!!
         val pageNull = superPagesController.pageNull
+        releaseSelectedElement()
         pageNull.setPageReturnListener(object : SuperPageLayout.ReturnListener {
             override fun returnCallBack() {
                 superPagesController.openNewPage(pageEdit)
