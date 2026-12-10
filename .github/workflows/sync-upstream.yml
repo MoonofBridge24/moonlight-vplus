@@ -1,0 +1,289 @@
+# 每日 UTC 01:27 拉取上游 qiin2333/moonlight-vplus 的更新：
+#   1. 上游有新提交 -> 新建 sync/upstream-<sha> 分支并试合并
+#   2. 推送分支 + 开 PR，等 PR 上全部 CI 通过
+#   3. 通过 -> 合并进 master 并删除同步分支
+#   4. 冲突 / CI 失败 -> 把冲突片段、上游提交列表、失败 job 日志打到 job 日志和 Step Summary，
+#      便于人工（或 AI）直接照着修
+#
+# 需要 secret SYNC_TOKEN：classic PAT，scope 勾 repo + workflow。
+# 原因：
+#   - 上游会改动 .github/workflows/*，默认 GITHUB_TOKEN 无权推送/合并这类文件；
+#   - 用 GITHUB_TOKEN 创建的 PR 不会触发新的 workflow 运行，android-ci 不会跑，
+#     gh pr checks 只能白等到超时，错误信息还会把人引向错误方向。
+# 未配置 SYNC_TOKEN 时工作流在第一步直接失败，不会带着默认 token 半途卡住。
+name: Sync upstream
+
+on:
+  schedule:
+    - cron: '27 1 * * *' # UTC 01:27 = 北京时间 09:27
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 只做合并测试和 CI，不合并到 master
+        type: boolean
+        default: false
+
+concurrency:
+  group: sync-upstream
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+  pull-requests: write
+  checks: read
+  actions: read
+
+env:
+  UPSTREAM_REPO: qiin2333/moonlight-vplus
+  UPSTREAM_BRANCH: master
+  BASE_BRANCH: master
+  SYNC_BRANCH_PREFIX: sync/upstream
+  SYNC_TOKEN: ${{ secrets.SYNC_TOKEN }}
+  GH_TOKEN: ${{ secrets.SYNC_TOKEN }}
+
+jobs:
+  sync:
+    name: sync
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    steps:
+      - name: 检查 SYNC_TOKEN
+        run: |
+          set -euo pipefail
+          if [ -z "${SYNC_TOKEN:-}" ]; then
+            echo "::error::未配置 secret SYNC_TOKEN。请在 fork 仓库的 Settings → Secrets and variables → Actions 中新建仓库 secret：名称 SYNC_TOKEN，值为 classic PAT（scope 勾 repo + workflow）。"
+            exit 1
+          fi
+          echo "SYNC_TOKEN 已配置。"
+
+      - name: Checkout ${{ env.BASE_BRANCH }}
+        uses: actions/checkout@v5
+        with:
+          ref: ${{ env.BASE_BRANCH }}
+          fetch-depth: 0
+          token: ${{ env.GH_TOKEN }}
+
+      - name: 配置 git 与上游远端
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git remote add upstream "https://github.com/${UPSTREAM_REPO}.git" 2>/dev/null ||
+            git remote set-url upstream "https://github.com/${UPSTREAM_REPO}.git"
+          git fetch --no-tags upstream \
+            "+${UPSTREAM_BRANCH}:refs/remotes/upstream/${UPSTREAM_BRANCH}"
+
+      - name: 检测上游更新
+        id: detect
+        run: |
+          set -euo pipefail
+          git fetch --no-tags origin "${BASE_BRANCH}"
+          if git merge-base --is-ancestor "upstream/${UPSTREAM_BRANCH}" "origin/${BASE_BRANCH}"; then
+            echo "has_updates=false" >> "$GITHUB_OUTPUT"
+            echo "上游 ${UPSTREAM_REPO} 没有新提交，跳过。" | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          sha=$(git rev-parse --short=12 "upstream/${UPSTREAM_BRANCH}")
+          count=$(git rev-list --count "origin/${BASE_BRANCH}..upstream/${UPSTREAM_BRANCH}")
+          echo "has_updates=true" >> "$GITHUB_OUTPUT"
+          echo "upstream_sha=${sha}" >> "$GITHUB_OUTPUT"
+          echo "count=${count}" >> "$GITHUB_OUTPUT"
+          echo "branch=${SYNC_BRANCH_PREFIX}-${sha}" >> "$GITHUB_OUTPUT"
+          {
+            echo "### 上游更新"
+            echo ""
+            echo "- \`${UPSTREAM_REPO}@${UPSTREAM_BRANCH}\` 新增 **${count}** 个提交，最新 \`${sha}\`"
+            echo "- 同步分支：\`${SYNC_BRANCH_PREFIX}-${sha}\`"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: 清理上次遗留的同步分支与 PR
+        if: steps.detect.outputs.has_updates == 'true'
+        run: |
+          set -uo pipefail
+          prefix="${SYNC_BRANCH_PREFIX}"
+          gh pr list --base "${BASE_BRANCH}" --state open --limit 100 \
+            --json number,headRefName \
+            --jq ".[] | select(.headRefName | startswith(\"${prefix}\")) | .number" |
+          while read -r n; do
+            [ -n "$n" ] || continue
+            echo "关闭遗留 PR #$n"
+            gh pr close "$n" --delete-branch \
+              --comment "已被 $(date -u +%FT%TZ) 的上游同步取代。" || true
+          done
+          git ls-remote --heads origin "refs/heads/${prefix}-*" |
+            awk '{print $2}' | sed 's#^refs/heads/##' |
+          while read -r b; do
+            [ -n "$b" ] || continue
+            echo "删除遗留分支 $b"
+            git push origin --delete "$b" || true
+          done
+
+      - name: 新建分支并测试合并
+        id: merge
+        if: steps.detect.outputs.has_updates == 'true'
+        env:
+          BRANCH: ${{ steps.detect.outputs.branch }}
+          UPSTREAM_SHA: ${{ steps.detect.outputs.upstream_sha }}
+          COUNT: ${{ steps.detect.outputs.count }}
+        run: |
+          set -uo pipefail
+          git checkout -B "$BRANCH" "origin/${BASE_BRANCH}"
+          if git merge --no-ff --no-edit "upstream/${UPSTREAM_BRANCH}" \
+               -m "chore(sync): 合并上游 ${UPSTREAM_SHA}（${COUNT} 个提交）"; then
+            echo "conflict=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "conflict=true" >> "$GITHUB_OUTPUT"
+          # 保留冲突现场：诊断步骤要读带冲突标记的文件，之后才 abort
+          git diff --name-only --diff-filter=U > "$RUNNER_TEMP/conflicts.txt" || true
+
+      - name: 合并冲突诊断
+        if: steps.merge.outputs.conflict == 'true'
+        env:
+          UPSTREAM_SHA: ${{ steps.detect.outputs.upstream_sha }}
+          COUNT: ${{ steps.detect.outputs.count }}
+        run: |
+          set -uo pipefail
+          report="$RUNNER_TEMP/conflict-report.md"
+          {
+            echo "### 上游合并冲突：需要人工解决"
+            echo ""
+            echo "- 基准分支：\`origin/${BASE_BRANCH}\`"
+            echo "- 上游来源：\`${UPSTREAM_REPO}@${UPSTREAM_BRANCH}\` 最新提交 \`${UPSTREAM_SHA}\`"
+            echo "- 待合并上游提交（${COUNT} 个）："
+            echo ""
+            echo '```'
+            git log --oneline "origin/${BASE_BRANCH}..upstream/${UPSTREAM_BRANCH}" | head -n 60
+            echo '```'
+            echo ""
+            echo "#### 冲突文件"
+            echo ""
+            echo '```'
+            cat "$RUNNER_TEMP/conflicts.txt"
+            echo '```'
+            echo ""
+            echo "#### 冲突片段（冲突标记行号 + 冲突块原文）"
+            while read -r f; do
+              [ -n "$f" ] || continue
+              [ -f "$f" ] || continue
+              echo ""
+              echo "##### \`${f}\`"
+              echo ""
+              echo "冲突标记行号："
+              echo ""
+              echo '```'
+              grep -n '^<<<<<<<\|^=======$\|^>>>>>>>' "$f" | head -n 40 || true
+              echo '```'
+              echo ""
+              echo '```diff'
+              awk '/^<<<<<<< /{p=1} p{print} /^>>>>>>> /{p=0; print ""}' "$f" | head -n 220
+              echo '```'
+            done < "$RUNNER_TEMP/conflicts.txt"
+          } > "$report"
+          cat "$report"
+          cat "$report" >> "$GITHUB_STEP_SUMMARY"
+          git merge --abort || true
+          echo "::error::上游合并冲突，自动同步中止；冲突细节见上方日志与 Step Summary"
+          exit 1
+
+      - name: 推送分支并创建 PR
+        id: pr
+        if: steps.detect.outputs.has_updates == 'true' && steps.merge.outputs.conflict != 'true'
+        env:
+          BRANCH: ${{ steps.detect.outputs.branch }}
+          UPSTREAM_SHA: ${{ steps.detect.outputs.upstream_sha }}
+          COUNT: ${{ steps.detect.outputs.count }}
+        run: |
+          set -euo pipefail
+          git push --force-with-lease origin "$BRANCH"
+          gh pr create --base "${BASE_BRANCH}" --head "$BRANCH" \
+            --title "chore(sync): 同步上游 ${UPSTREAM_SHA}（${COUNT} 个提交）" \
+            --body "$(printf '%s\n' \
+              "自动同步 \`${UPSTREAM_REPO}@${UPSTREAM_BRANCH}\` 的更新，合并提交 \`${UPSTREAM_SHA}\`，共 ${COUNT} 个上游提交。" \
+              "" \
+              "CI 全部通过后由 \`.github/workflows/sync-upstream.yml\` 自动合并进 \`${BASE_BRANCH}\` 并删除本分支。")"
+          number=$(gh pr view "$BRANCH" --json number --jq .number)
+          echo "number=${number}" >> "$GITHUB_OUTPUT"
+          echo "PR #${number} 已创建。" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: 等待 PR 上的 CI
+        if: steps.pr.outputs.number != ''
+        env:
+          PR: ${{ steps.pr.outputs.number }}
+          BRANCH: ${{ steps.detect.outputs.branch }}
+        run: |
+          set -uo pipefail
+          n=0
+          for _ in $(seq 1 60); do
+            n=$(gh pr checks "$PR" --json name --jq 'length' 2>/dev/null || echo 0)
+            [ "${n:-0}" -gt 0 ] && break
+            sleep 20
+          done
+          if [ "${n:-0}" -eq 0 ]; then
+            echo "::error::20 分钟内没有检测到 PR #$PR 的 CI 检查"
+            exit 1
+          fi
+          if gh pr checks "$PR" --watch --interval 60; then
+            exit 0
+          fi
+          report="$RUNNER_TEMP/ci-report.md"
+          {
+            echo "### PR #$PR 的 CI 未通过"
+            echo ""
+            echo "- 分支：\`${BRANCH}\`"
+            echo "- 检查结果："
+            echo ""
+            echo '```'
+            gh pr checks "$PR" 2>&1 || true
+            echo '```'
+            echo ""
+            echo "#### 失败 job 的日志（尾部 300 行）"
+            echo ""
+            echo '```'
+            run_id=$(gh run list --branch "$BRANCH" --limit 20 \
+              --json databaseId,conclusion \
+              --jq '[.[] | select(.conclusion == "failure")][0].databaseId // empty')
+            if [ -n "${run_id:-}" ]; then
+              gh run view "$run_id" --log-failed 2>&1 | tail -n 300 || true
+            else
+              echo "没有找到失败的 run，请查看 PR #$PR 的 Checks 页面。"
+            fi
+            echo '```'
+          } > "$report"
+          cat "$report"
+          cat "$report" >> "$GITHUB_STEP_SUMMARY"
+          echo "::error::PR #$PR 的 CI 未通过，未合并到 ${BASE_BRANCH}"
+          exit 1
+
+      - name: 合并到 ${{ env.BASE_BRANCH }} 并删除分支
+        if: success() && steps.pr.outputs.number != '' && inputs.dry_run != true
+        env:
+          PR: ${{ steps.pr.outputs.number }}
+          BRANCH: ${{ steps.detect.outputs.branch }}
+        run: |
+          set -euo pipefail
+          gh pr merge "$PR" --merge --delete-branch
+          {
+            echo "### 同步完成"
+            echo ""
+            echo "- 已合并 PR #${PR} 到 \`${BASE_BRANCH}\`"
+            echo "- 已删除分支 \`${BRANCH}\`"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: 失败上下文
+        if: failure()
+        env:
+          BRANCH: ${{ steps.detect.outputs.branch }}
+          PR: ${{ steps.pr.outputs.number }}
+          UPSTREAM_SHA: ${{ steps.detect.outputs.upstream_sha }}
+        run: |
+          set -uo pipefail
+          {
+            echo "### 同步失败"
+            echo ""
+            echo "- 上游：\`${UPSTREAM_REPO}@${UPSTREAM_BRANCH}\` \`${UPSTREAM_SHA:-（未取到）}\`"
+            echo "- 同步分支：\`${BRANCH:-（未创建）}\`"
+            echo "- PR：${PR:+#${PR}}"
+          } > "$RUNNER_TEMP/failure-context.md"
+          cat "$RUNNER_TEMP/failure-context.md"
+          cat "$RUNNER_TEMP/failure-context.md" >> "$GITHUB_STEP_SUMMARY"
