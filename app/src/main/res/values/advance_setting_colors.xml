@@ -110,6 +110,8 @@
     <color name="crown_text_danger">@color/app_action_sheet_danger</color>
     <color name="crown_button_focused">@color/ui_shell_accent_focus</color>
     <color name="crown_on_accent">#FF1F2026</color>
+    <!-- 强调色底上「深字」候选：不随昼夜反转，供 UiHelper.onAccent 做对比度比较 -->
+    <color name="on_accent_dark_ink">@color/crown_on_accent</color>
     <color name="crown_surface_raised">#FFFFFFFF</color>
     <color name="crown_section_label">#FFB8406C</color>
     <color name="crown_keyboard_single_background">@color/ui_shell_accent_soft</color>

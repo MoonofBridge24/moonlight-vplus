@@ -9,14 +9,14 @@
 <selector xmlns:android="http://schemas.android.com/apk/res/android">
     <item android:state_pressed="true">
         <shape android:shape="rectangle">
-            <solid android:color="@color/crown_button_focused" />
+            <solid android:color="?attr/appAccent20" />
             <stroke android:width="1.5dp" android:color="?attr/appAccent" />
             <corners android:radius="@dimen/corner_radius_small" />
         </shape>
     </item>
     <item android:state_focused="true">
         <shape android:shape="rectangle">
-            <solid android:color="@color/crown_button_focused" />
+            <solid android:color="?attr/appAccent20" />
             <stroke android:width="2dp" android:color="?attr/appAccent" />
             <corners android:radius="@dimen/corner_radius_small" />
         </shape>

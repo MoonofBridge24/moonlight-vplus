@@ -13,6 +13,7 @@
         <item name="appAccent">@color/ui_shell_accent</item>
         <item name="appAccentSoft">@color/ui_shell_accent_soft</item>
         <item name="appAccentFocus">@color/ui_shell_accent_focus</item>
+        <item name="appAccent20">@color/you_accent_20</item>
     </style>
 
 </resources>

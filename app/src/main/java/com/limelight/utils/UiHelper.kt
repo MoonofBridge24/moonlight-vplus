@@ -37,9 +37,6 @@ import androidx.core.content.edit
 object UiHelper {
 
     private const val TV_VERTICAL_PADDING_DP = 15
-    // WCAG 的 0.179 太松、0.45 太严：品牌粉 #FF6B9D 亮度约 0.34，白字对比度只有 2.7:1，
-    // 压深墨才有 5.5:1；只有真正深的强调色才值得上白字。
-    private const val DARK_INK_LUMINANCE_LIMIT = 0.28f
     private const val ON_ACCENT_PRESSED_ALPHA = 0.70f
     private const val ON_ACCENT_DISABLED_ALPHA = 0.38f
     private const val TV_HORIZONTAL_PADDING_DP = 15
@@ -84,8 +81,20 @@ object UiHelper {
     /** 强调色底色上内容色：亮底用深墨，暗底用白字。 */
     @ColorInt
     fun onAccent(context: Context): Int {
-        return if (ColorUtils.calculateLuminance(accentColor(context)) > DARK_INK_LUMINANCE_LIMIT) {
-            ContextCompat.getColor(context, R.color.ui_shell_text_primary)
+        // 深字候选不能跟着昼夜反转（夜间 ui_shell_text_primary 是近白），否则亮底上会挑出白字
+        val darkInk = ContextCompat.getColor(context, R.color.on_accent_dark_ink)
+        // 半透明强调色（a20 一类叠加色）先叠到对话框表面色上：calculateContrast 只接受不透明背景
+        val rawAccent = accentColor(context)
+        val accent = if (Color.alpha(rawAccent) == 0xFF) {
+            rawAccent
+        } else {
+            ColorUtils.compositeColors(rawAccent,
+                    ContextCompat.getColor(context, R.color.app_dialog_surface_gradient_center))
+        }
+        // 直接用对比度比大小：浅色主题色自然落到黑字，深色主题色落到白字，不用猜阈值
+        return if (ColorUtils.calculateContrast(darkInk, accent)
+                >= ColorUtils.calculateContrast(Color.WHITE, accent)) {
+            darkInk
         } else {
             Color.WHITE
         }

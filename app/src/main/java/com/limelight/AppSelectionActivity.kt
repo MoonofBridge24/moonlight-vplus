@@ -102,7 +102,10 @@ class AppSelectionActivity : ThemedActivity() {
         pcNameView.text = pcName
 
         recyclerView = findViewById(R.id.appListGrid)
-        findViewById<android.view.View>(R.id.closeButton).setOnClickListener { finish() }
+        val closeButton = findViewById<android.widget.Button>(R.id.closeButton)
+        // 强调色底按钮的文字随主题色深浅切换黑/白，避免浅色主题色上白字看不见
+        closeButton.setTextColor(UiHelper.onAccentButtonTextColors(this))
+        closeButton.setOnClickListener { finish() }
 
         val serviceIntent = Intent(this, ComputerManagerService::class.java)
         bindService(serviceIntent, serviceConnection, BIND_AUTO_CREATE)
