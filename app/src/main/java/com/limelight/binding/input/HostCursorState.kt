@@ -12,11 +12,16 @@ object HostCursorState {
     @Volatile
     var visible: Boolean? = null
 
-    /** 宿主光标被隐藏，等同游戏已捕获鼠标。 */
+    /** 宿主光标被隐藏，等同游戏已捕获鼠标。判定经 [HostCursorLockTracker] 去噪。 */
     val isLocked: Boolean
-        get() = visible == false
+        get() = HostCursorLockTracker.isLocked
+
+    /** 是否已收到过宿主光标状态（原始报文）。 */
+    val isKnown: Boolean
+        get() = HostCursorLockTracker.isKnown
 
     fun reset() {
         visible = null
+        HostCursorLockTracker.reset()
     }
 }

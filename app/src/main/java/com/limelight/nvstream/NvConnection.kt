@@ -42,6 +42,7 @@ import com.limelight.nvstream.http.NvHTTP
 import com.limelight.nvstream.http.PairingManager
 import com.limelight.nvstream.http.PairStateTrust
 import com.limelight.nvstream.http.HttpRequestDeadline
+import com.limelight.binding.input.HostCursorLockTracker
 import com.limelight.nvstream.input.MouseButtonPacket
 import com.limelight.nvstream.jni.MoonBridge
 import com.limelight.utils.HdrCapabilityHelper
@@ -651,12 +652,15 @@ open class NvConnection(
     }
 
     fun sendMouseButtonDown(mouseButton: Byte) {
+        // 拖动窗口、框选文字时按键会一直按着，宿主光标锁定判定的去噪要用到
+        HostCursorLockTracker.onMouseButtonChanged(mouseButton, true)
         if (!isMonkey) {
             MoonBridge.sendMouseButton(MouseButtonPacket.PRESS_EVENT, mouseButton)
         }
     }
 
     fun sendMouseButtonUp(mouseButton: Byte) {
+        HostCursorLockTracker.onMouseButtonChanged(mouseButton, false)
         if (!isMonkey) {
             MoonBridge.sendMouseButton(MouseButtonPacket.RELEASE_EVENT, mouseButton)
         }

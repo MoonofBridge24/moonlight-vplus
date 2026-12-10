@@ -17,6 +17,7 @@ import com.limelight.binding.audio.MicrophoneManager
 import com.limelight.binding.input.ControllerHandler
 import com.limelight.binding.input.GameInputDevice
 import com.limelight.binding.input.KeyboardTranslator
+import com.limelight.binding.input.HostCursorLockTracker
 import com.limelight.binding.input.HostCursorState
 import com.limelight.binding.input.GyroAssistantMode
 import com.limelight.binding.input.StartWheelAction
@@ -659,6 +660,12 @@ class Game : ThemedComponentActivity(), SurfaceHolder.Callback,
                 }
             }
         )
+
+        // 光标报告里的「不可见」有噪声（拖动窗口、抓不到位图），统一走判定器过滤后再分发
+        HostCursorLockTracker.onLockStateChanged = { locked ->
+            notifyCrownHostCursorVisibility(!locked)
+            handleSmartMouseMode(locked)
+        }
 
         streamView.addOnLayoutChangeListener { _, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom ->
             if (left != oldLeft || top != oldTop || right != oldRight || bottom != oldBottom) {
@@ -2129,6 +2136,8 @@ class Game : ThemedComponentActivity(), SurfaceHolder.Callback,
 
     override fun onDestroy() {
         destroying = true
+        // 判定器是单例，别让它留住已经销毁的 Activity
+        HostCursorLockTracker.onLockStateChanged = null
         crownInputDialog?.dismiss()
         endStartWheelDisconnect(disconnect = false)
         resolutionSwitchController.cancel()
@@ -3240,10 +3249,12 @@ class Game : ThemedComponentActivity(), SurfaceHolder.Callback,
         val hostCursorVisible = (flags and MoonBridge.LI_CURSOR_UPDATE_FLAG_VISIBLE) != 0
         // 供输入层判断宿主光标是否被游戏捕获（绝对坐标失效时改发相对位移）
         HostCursorState.visible = hostCursorVisible
-        // 被控端光标可见 = 鼠标解锁（打开背包、呼出界面），用于皇冠智能隐藏
-        notifyCrownHostCursorVisibility(hostCursorVisible)
-        // 可选：按锁定状态在「触控板 + 低延迟本地光标」与「外接鼠标」之间自动切换
-        handleSmartMouseMode(hostCursorVisible)
+        // 原始可见性直接拿去判锁定会在拖动窗口、悬停输入框时误判，交给判定器去噪；
+        // 状态翻转后由 onLockStateChanged 回调分发到智能隐藏与智能鼠标模式
+        HostCursorLockTracker.onHostCursorReport(
+            hostCursorVisible,
+            width > 0 && height > 0 && bgraPixels != null
+        )
     }
 
     private var lastCrownHostCursorVisible: Boolean? = null
@@ -3285,9 +3296,8 @@ class Game : ThemedComponentActivity(), SurfaceHolder.Callback,
         smartMousePendingLocked = null
         if (enabled) {
             captureSmartMouseSnapshot()
-            val known = HostCursorState.visible
-            if (known != null) {
-                applySmartMouseState(!known)
+            if (HostCursorLockTracker.isKnown) {
+                applySmartMouseState(HostCursorLockTracker.isLocked)
             } else {
                 smartMouseAppliedLocked = null
             }
@@ -3319,16 +3329,15 @@ class Game : ThemedComponentActivity(), SurfaceHolder.Callback,
     }
 
     /**
-     * 光标可见性一变就排一次切换。锁定/解锁常伴随光标闪烁，
+     * 锁定状态一变就排一次切换。锁定/解锁常伴随光标闪烁，
      * 所以延迟合并，避免来回抽搐。
      */
-    private fun handleSmartMouseMode(hostCursorVisible: Boolean) {
+    private fun handleSmartMouseMode(locked: Boolean) {
         if (!isSmartMouseModeEnabled()) {
             smartMouseHandler.removeCallbacksAndMessages(null)
             smartMousePendingLocked = null
             return
         }
-        val locked = !hostCursorVisible
         if (smartMousePendingLocked == locked || (smartMousePendingLocked == null && smartMouseAppliedLocked == locked)) {
             return
         }

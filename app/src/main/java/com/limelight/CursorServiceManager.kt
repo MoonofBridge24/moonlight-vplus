@@ -8,6 +8,7 @@ import android.util.LruCache
 import android.view.Gravity
 import android.view.PointerIcon
 import android.widget.FrameLayout
+import com.limelight.binding.input.HostCursorLockTracker
 import com.limelight.binding.input.touch.RelativeTouchContext
 import com.limelight.binding.input.touch.TouchContext
 import com.limelight.nvstream.jni.MoonBridge
@@ -376,7 +377,8 @@ class CursorServiceManager(
      * 捕获状态下触摸板必须发送相对位移，绝对坐标无法转动视角。
      */
     private fun updateRelativeCursorLockState() {
-        val locked = localModeActive && cursorStateKnown && !hostCursorVisible
+        // 原始「不可见」有噪声（拖动窗口、抓不到位图），锁定状态以判定器为准
+        val locked = localModeActive && HostCursorLockTracker.isKnown && HostCursorLockTracker.isLocked
         for (context in relativeTouchContextMap) {
             if (context is RelativeTouchContext) {
                 context.setHostCursorLocked(locked)
