@@ -37,6 +37,8 @@ import androidx.core.content.edit
 object UiHelper {
 
     private const val TV_VERTICAL_PADDING_DP = 15
+    // 强调色底默认白字；只有底色亮到这个程度（≈ #EDEDED 以上）才值得换成深字
+    private const val ON_ACCENT_DARK_INK_LUMINANCE = 0.85f
     private const val ON_ACCENT_PRESSED_ALPHA = 0.70f
     private const val ON_ACCENT_DISABLED_ALPHA = 0.38f
     private const val TV_HORIZONTAL_PADDING_DP = 15
@@ -78,12 +80,11 @@ object UiHelper {
     fun accentFocusColor(context: Context): Int =
         resolveThemeColor(context, R.attr.appAccentFocus, R.color.ui_shell_accent_focus)
 
-    /** 强调色底色上内容色：亮底用深墨，暗底用白字。 */
+    /** 强调色底色上内容色：默认白字，只有「非常非常白」的底色才换深墨。 */
     @ColorInt
     fun onAccent(context: Context): Int {
-        // 深字候选不能跟着昼夜反转（夜间 ui_shell_text_primary 是近白），否则亮底上会挑出白字
         val darkInk = ContextCompat.getColor(context, R.color.on_accent_dark_ink)
-        // 半透明强调色（a20 一类叠加色）先叠到对话框表面色上：calculateContrast 只接受不透明背景
+        // 半透明强调色（a20 一类叠加色）先叠到对话框表面色上，按肉眼看到的实际底色判亮度
         val rawAccent = accentColor(context)
         val accent = if (Color.alpha(rawAccent) == 0xFF) {
             rawAccent
@@ -91,9 +92,7 @@ object UiHelper {
             ColorUtils.compositeColors(rawAccent,
                     ContextCompat.getColor(context, R.color.app_dialog_surface_gradient_center))
         }
-        // 直接用对比度比大小：浅色主题色自然落到黑字，深色主题色落到白字，不用猜阈值
-        return if (ColorUtils.calculateContrast(darkInk, accent)
-                >= ColorUtils.calculateContrast(Color.WHITE, accent)) {
+        return if (ColorUtils.calculateLuminance(accent) > ON_ACCENT_DARK_INK_LUMINANCE) {
             darkInk
         } else {
             Color.WHITE
