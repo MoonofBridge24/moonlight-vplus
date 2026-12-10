@@ -28,6 +28,7 @@ import androidx.core.view.doOnLayout
 import com.limelight.R
 import com.limelight.ui.UiDismissKeyHandler
 import com.limelight.utils.AppSwitchStyle
+import com.limelight.utils.UiHelper
 import kotlin.math.hypot
 import kotlin.math.roundToInt
 
@@ -554,7 +555,7 @@ class CrownFloatingToolbarController(
             text = context.getString(R.string.crown_toolbar_done)
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
             setTypeface(typeface, Typeface.BOLD)
-            setTextColor(color(R.color.crown_on_accent))
+            setTextColor(UiHelper.onAccent(context))
             setBackgroundResource(R.drawable.crown_primary_button_bg)
             setPadding(dp(14), dp(7), dp(14), dp(7))
             setOnClickListener {
@@ -1200,7 +1201,7 @@ class CrownFloatingToolbarController(
         multiCountChip = TextView(context).apply {
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
             setTypeface(Typeface.MONOSPACE, Typeface.BOLD)
-            setTextColor(color(R.color.ui_shell_accent))
+            setTextColor(UiHelper.accentColor(context))
             setPadding(dp(8), dp(5), dp(8), dp(5))
         }
 

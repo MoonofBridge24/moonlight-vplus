@@ -15,7 +15,6 @@ import android.widget.FrameLayout
 import androidx.core.graphics.ColorUtils
 import com.google.gson.Gson
 import com.google.gson.reflect.TypeToken
-import com.limelight.R
 import com.limelight.binding.input.advance_setting.superpage.SuperPageLayout
 import com.limelight.utils.UiHelper
 import kotlin.math.abs
@@ -75,7 +74,6 @@ abstract class Element(attributesMap: Map<String, Any>, elementController: Eleme
         const val ELEMENT_TYPE_INVISIBLE_ANALOG_STICK = 32
         const val ELEMENT_TYPE_INVISIBLE_DIGITAL_STICK = 33
         const val ELEMENT_TYPE_SIMPLIFY_PERFORMANCE = 50
-        const val EDIT_COLOR_EDIT = 0xf0dc143c.toInt()
         const val EDIT_COLOR_SELECT = 0xfffe9900.toInt()
         const val EDIT_COLOR_SELECTED = 0xff0112ff.toInt()
         const val ELEMENT_TYPE_WHEEL_PAD = 54
@@ -632,7 +630,7 @@ abstract class Element(attributesMap: Map<String, Any>, elementController: Eleme
         editSnapshotBeforeGesture = null
         editTransformStarted = false
         activeResizeCorner = CORNER_NONE
-        editColor = EDIT_COLOR_EDIT
+        editColor = accentEditColor()
         elementController.notifyElementTransformFinished(this)
         invalidate()
     }
@@ -643,7 +641,7 @@ abstract class Element(attributesMap: Map<String, Any>, elementController: Eleme
         val inHazard = elementController.isElementInSafeHazard(this)
         val accent = when {
             inHazard -> 0xFFFF5252.toInt()
-            isPrimary -> resources.getColor(R.color.ui_shell_accent)
+            isPrimary -> UiHelper.accentColor(context)
             else -> 0xFF64B5F6.toInt()
         }
         val selection = editSelectionPaint

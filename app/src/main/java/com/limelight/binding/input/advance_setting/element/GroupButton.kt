@@ -912,11 +912,11 @@ class GroupButton(attributesMap: Map<String, Any>,
             }
             ElementController.Mode.Edit -> {
                 // 当返回“编辑”模式时，恢复为默认的编辑颜色（红色）。
-                setEditColor(EDIT_COLOR_EDIT)
+                setEditColor(accentEditColor())
             }
             ElementController.Mode.Normal -> {
                 // 在正常模式下，重置状态。
-                setEditColor(EDIT_COLOR_EDIT)
+                setEditColor(accentEditColor())
             }
         }
         // 强制重绘以更新边框

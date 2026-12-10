@@ -1716,7 +1716,7 @@ class ElementController(private val controllerManager: ControllerManager, layout
         var trackingOpacity = false
         val opacitySeek = SeekBar(context).apply {
             max = 90
-            val accent = ColorStateList.valueOf(context.resources.getColor(R.color.ui_shell_accent))
+            val accent = ColorStateList.valueOf(UiHelper.accentColor(context))
             progressTintList = accent
             thumbTintList = accent
             val current = owner.getOverallOpacityPercent() ?: 100
@@ -2849,7 +2849,7 @@ class ElementController(private val controllerManager: ControllerManager, layout
         for (el in elementList) {
             el.onModeChanged(mode)
             if (mode === Mode.Edit) {
-                el.setEditColor(Element.EDIT_COLOR_EDIT)
+                el.setEditColor(el.accentEditColor())
             } else if (mode === Mode.Select) {
                 el.setEditColor(Element.EDIT_COLOR_SELECT)
             }
