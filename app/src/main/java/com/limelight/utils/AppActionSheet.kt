@@ -621,6 +621,7 @@ object AppActionSheet {
         respectIme: Boolean = false,
         shieldBackgroundTouches: Boolean = false,
         outerPadding: PaddingValues = PaddingValues(start = horizontalInset, end = horizontalInset, bottom = 10.dp),
+        modifier: Modifier = Modifier,
         content: @Composable ColumnScope.() -> Unit
     ) {
         val shape = AppShapes.overlay
@@ -635,7 +636,7 @@ object AppActionSheet {
         )
 
         Box(
-            modifier = Modifier
+            modifier = modifier
                 .fillMaxWidth()
                 .then(
                     when {
@@ -820,14 +821,15 @@ object AppActionSheet {
         onAction: (Action) -> Unit,
         modifier: Modifier = Modifier,
         singleChoice: Boolean = false,
-        multiChoice: Boolean = false
+        multiChoice: Boolean = false,
+        containerModifier: Modifier = Modifier
     ) {
         val rowShape = AppShapes.medium
         val emphasizedColor = if (action.emphasized && action.enabled) MaterialTheme.colorScheme.primary else null
         var focused by remember(action.id) { mutableStateOf(false) }
         val interactionSource = remember(action.id) { MutableInteractionSource() }
         val activate = { if (action.enabled) onAction(action) }
-        Column {
+        Column(containerModifier) {
             if (action.sectionStart) {
                 HorizontalDivider(
                     modifier = Modifier.padding(horizontal = 14.dp, vertical = 5.dp),
