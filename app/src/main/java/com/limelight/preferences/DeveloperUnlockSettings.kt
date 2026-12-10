@@ -18,7 +18,7 @@ object DeveloperUnlockSettings {
     const val PREF_PENDING_EXPIRES_AT_MS = "pref_developer_features_pending_expires_at_ms"
     const val PREF_PENDING_INTERVAL_SECONDS = "pref_developer_features_pending_interval_seconds"
 
-    const val GITHUB_REPO_URL = "https://github.com/qiin2333/moonlight-vplus"
+    const val GITHUB_REPO_URL = "https://github.com/MoonofBridge24/moonlight-vplus"
 
     private const val LEGACY_PREF_STAR_UNLOCKED = "pref_framegen_star_unlocked"
     private const val LEGACY_PREF_STAR_ACCESS_TOKEN = "pref_framegen_star_access_token"

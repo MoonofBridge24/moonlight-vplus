@@ -8,7 +8,7 @@ import java.util.Locale
 internal object CnbReleasePageParser {
     private const val CNB_ORIGIN = "https://cnb.cool"
     private const val GITHUB_DOWNLOAD_BASE =
-        "https://github.com/qiin2333/moonlight-vplus/releases/download"
+        "https://github.com/MoonofBridge24/moonlight-vplus/releases/download"
 
     internal data class Release(
         val version: String,

@@ -17,4 +17,4 @@ Schnellstart:
 
 Foundation Sunshine wird für neue Einrichtungen empfohlen. Standard-Sunshine und bestehende NVIDIA-GameStream-Installationen können für Standard-Streaming weiterhin funktionieren. Erweiterte V+-Funktionen benötigen einen Host, der das jeweilige Protokoll unterstützt.
 
-Hilfe und aktuelle Anforderungen: https://github.com/qiin2333/moonlight-vplus/blob/master/README_EN.md
+Hilfe und aktuelle Anforderungen: https://github.com/MoonofBridge24/moonlight-vplus/blob/master/README_EN.md

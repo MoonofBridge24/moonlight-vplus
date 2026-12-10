@@ -3,11 +3,11 @@
 
   # Moonlight V+
 
-  [![GitHub Release](https://img.shields.io/github/v/release/qiin2333/moonlight-vplus?label=latest&style=flat-square)](https://github.com/qiin2333/moonlight-vplus/releases/latest)
+  [![GitHub Release](https://img.shields.io/github/v/release/MoonofBridge24/moonlight-vplus?label=latest&style=flat-square)](https://github.com/MoonofBridge24/moonlight-vplus/releases/latest)
   [![Android](https://img.shields.io/badge/Android-5.0+-34A853?style=flat-square&logo=android&logoColor=white)](https://developer.android.com/about/versions)
   [![License](https://img.shields.io/badge/license-GPL%20v3-EF9421?style=flat-square)](LICENSE.txt)
-  [![GitHub Stars](https://img.shields.io/github/stars/qiin2333/moonlight-vplus?style=flat-square)](https://github.com/qiin2333/moonlight-vplus/stargazers)
-  [![Downloads](https://img.shields.io/github/downloads/qiin2333/moonlight-vplus/total?style=flat-square&color=blue)](https://github.com/qiin2333/moonlight-vplus/releases)
+  [![GitHub Stars](https://img.shields.io/github/stars/MoonofBridge24/moonlight-vplus?style=flat-square)](https://github.com/MoonofBridge24/moonlight-vplus/stargazers)
+  [![Downloads](https://img.shields.io/github/downloads/MoonofBridge24/moonlight-vplus/total?style=flat-square&color=blue)](https://github.com/MoonofBridge24/moonlight-vplus/releases)
 
   **基于 [Moonlight](https://github.com/moonlight-stream/moonlight-android) 的增强版 Android 游戏串流客户端**
 
@@ -58,7 +58,7 @@ Moonlight V+ 在 [moonlight-android](https://github.com/moonlight-stream/moonlig
 
 ## 本仓库的额外改动
 
-本仓库是 [Moonlight V+](https://github.com/qiin2333/moonlight-vplus) 的个人分支，在上游基础上叠加了以下改动（自 `12.18.1` 起）：
+本仓库是 [上游 Moonlight V+](https://github.com/qiin2333/moonlight-vplus) 的个人分支，在上游基础上叠加了以下改动（自 `12.18.1` 起）。本分支的问题与反馈请提交到 [本仓库 Issues](https://github.com/MoonofBridge24/moonlight-vplus/issues)，不必打扰上游。
 
 | 类别 | 功能 | 说明 |
 |------|------|------|
@@ -66,9 +66,21 @@ Moonlight V+ 在 [moonlight-android](https://github.com/moonlight-stream/moonlig
 | | 智能隐藏 | 按被控端的鼠标锁定状态自动显示/隐藏选定按键。两张互斥列表：「鼠标解锁时隐藏」里的按键解锁时隐藏、锁定时显示；「鼠标解锁时显示」里的按键解锁时显示、锁定时隐藏；两张都不选的按键不受影响。每张列表各自带「包含/排除」开关（在选按键面板右上角切换），排除模式下只作用于列表外的按键；包含列表为空则不生效，排除列表为空则作用于其余全部按键 |
 | **输入** | 智能鼠标模式 | 鼠标锁定时切到触控板低延迟本地光标，解锁后切回外接鼠标，并持续监听锁定状态自动切换（开关在串流内 V+ 菜单） |
 | | 视角与光标修复 | 触控板/本地光标下锁定鼠标时视角能正常转动；解锁后光标不再跳到屏幕角落；本地光标层降到视频层之上、虚拟按键与王冠配置页之下 |
-| | 添加地址表单 | 输入法弹出时表单不再被键盘遮挡（独立提交，可直接提给上游） |
+| **主题** | 强调色全跟随 | 对话框、设置页、按下态与强调色底文字统一跟随主题强调色和字色，不再写死品牌粉 |
+| | 添加地址表单 | 输入法弹出时表单不再被键盘遮挡（独立改动） |
 
 为避免与上游包互相覆盖，本分支 release 包名为 `com.limelight.moonofbridge`（上游为 `com.limelight.qiin`），可与上游版本同时安装；debug 包仍是 `com.limelight.vplus_debug`。
+
+## 更新日志
+
+**12.19.2**
+
+- **主题统一**：对话框、设置页、按下态与强调色底文字跟随主题强调色和字色，不再写死品牌粉
+- **王冠**：智能隐藏「在屏幕上选择按键」的返回键回到按键列表并恢复原绑定；该列表的确定键跟随主题色；退出按键配置页时释放按键高亮
+- **输入**：鼠标锁定判定不再固定等 350 ms，改为按证据触发，减少误切换；选按键虚线框改用固定状态色
+- **细节**：背景图来源选「本地图片」直接弹选图；编辑布局页的返回键回到王冠子菜单；修复编辑页智能隐藏行崩溃与白底白字
+
+完整历史见 [Releases](https://github.com/MoonofBridge24/moonlight-vplus/releases)。
 
 ## 快速开始
 
@@ -81,9 +93,9 @@ Moonlight V+ 在 [moonlight-android](https://github.com/moonlight-stream/moonlig
 
 ### 安装
 
-从 [Releases](https://github.com/qiin2333/moonlight-vplus/releases/latest) 下载最新 APK，安装后按应用内引导完成配对即可。
+从 [Releases](https://github.com/MoonofBridge24/moonlight-vplus/releases/latest) 下载最新 APK，安装后按应用内引导完成配对即可。
 
-也可以选择[用 Obtainium 添加本应用](https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/qiin2333/moonlight-vplus)来安装和跟踪更新；应用自带的更新提示仍会保留，所以你可能会在两边都收到提醒。
+也可以选择[用 Obtainium 添加本应用](https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/MoonofBridge24/moonlight-vplus)来安装和跟踪更新；应用自带的更新提示仍会保留，所以你可能会在两边都收到提醒。
 
 首次串流建议从 1080p、60 FPS、H.264 或自动编码、关闭 HDR、10–20 Mbps 开始，主机尽量使用有线网络。确认稳定后，再逐项提高分辨率、帧率、码率并启用 HEVC / AV1、HDR 等功能。
 
@@ -109,7 +121,7 @@ Moonlight V+ 在 [moonlight-android](https://github.com/moonlight-stream/moonlig
 先安装 JDK 17、Android SDK 36、Build Tools 36.0.0、NDK 28.2.13676358 和 CMake 3.22.1。项目还需要两个 Git 子模块及单独的 [audio-haptics SDK](https://github.com/AlkaidLab/moonlight-audio-haptics)；其版本以 [CI 配置](.github/workflows/android-ci.yml) 为准。
 
 ```bash
-git clone --recurse-submodules https://github.com/qiin2333/moonlight-vplus.git
+git clone --recurse-submodules https://github.com/MoonofBridge24/moonlight-vplus.git
 cd moonlight-vplus
 git clone https://github.com/AlkaidLab/moonlight-audio-haptics.git ../moonlight-audio-haptics
 git -C ../moonlight-audio-haptics checkout b3f97c3bb7500ea7b1985aea568e5c7b40308d3b

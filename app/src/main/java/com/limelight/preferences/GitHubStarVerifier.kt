@@ -11,7 +11,7 @@ object GitHubStarVerifier {
     private const val DEVICE_CODE_URL = "https://github.com/login/device/code"
     private const val ACCESS_TOKEN_URL = "https://github.com/login/oauth/access_token"
     private const val API_USER_URL = "https://api.github.com/user"
-    private const val REPO_OWNER = "qiin2333"
+    private const val REPO_OWNER = "MoonofBridge24"
     private const val REPO_NAME = "moonlight-vplus"
     private val http = GitHubHttpClient()
 

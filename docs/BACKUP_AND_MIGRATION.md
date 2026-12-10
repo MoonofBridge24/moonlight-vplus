@@ -29,4 +29,4 @@ Moonlight V+ 的“备份与同步”用于保存这台设备上的设置与配�
 
 完整备份面向创建它的设备。更换设备时，先在新设备上重新安装并配对主机，再逐项迁移需要的设置或单独导出 Crown 配置。分享给其他人时，只使用 Crown 配置的专门导出或分享入口，并检查包内信息；不要发送完整备份、备份密码、配对证书或主机地址。
 
-若备份或恢复失败，请记录客户端版本、Android 版本、选择的存储位置、错误提示和预览结果，在 [Issues](https://github.com/qiin2333/moonlight-vplus/issues) 反馈；不要上传原始备份文件。
+若备份或恢复失败，请记录客户端版本、Android 版本、选择的存储位置、错误提示和预览结果，在 [Issues](https://github.com/MoonofBridge24/moonlight-vplus/issues) 反馈；不要上传原始备份文件。

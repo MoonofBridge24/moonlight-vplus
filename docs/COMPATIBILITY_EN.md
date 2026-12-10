@@ -21,4 +21,4 @@
 2. Test that release and an earlier one with the same Moonlight V+ version. Record host OS, settings, and result.
 3. Add the host and client versions, release date, and evidence link here; then update the README, in-app text, and store descriptions together.
 
-If a feature fails on a newer host, check its configuration and negotiated capability first. Report both versions, systems, steps, and redacted logs in an [Issue](https://github.com/qiin2333/moonlight-vplus/issues).
+If a feature fails on a newer host, check its configuration and negotiated capability first. Report both versions, systems, steps, and redacted logs in an [Issue](https://github.com/MoonofBridge24/moonlight-vplus/issues).

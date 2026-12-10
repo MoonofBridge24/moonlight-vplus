@@ -5,7 +5,7 @@
 ## 1. 准备主机与客户端
 
 1. 从 Foundation Sunshine 的[发布页](https://github.com/AlkaidLab/foundation-sunshine/releases)安装适合主机系统的版本，按主机端引导完成首次配置，并确认它正在运行。
-2. 从 Moonlight V+ 的[发布页](https://github.com/qiin2333/moonlight-vplus/releases/latest)安装 Android 客户端。手机、平板或电视盒子与主机先接入同一局域网；有条件时让主机使用有线连接。
+2. 从 Moonlight V+ 的[发布页](https://github.com/MoonofBridge24/moonlight-vplus/releases/latest)安装 Android 客户端。手机、平板或电视盒子与主机先接入同一局域网；有条件时让主机使用有线连接。
 3. 首次测试先关闭 VPN 或其他虚拟网络路径，确认普通局域网连接正常后再配置远程访问。
 
 ## 2. 添加并配对主机

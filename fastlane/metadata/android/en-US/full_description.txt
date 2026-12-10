@@ -40,7 +40,7 @@ Foundation Sunshine is recommended for the full V+ experience, including support
 To have a good experience, you need a mid to high-end wireless router with a good wireless connection to your Android device (5 GHz highly recommended) and a good connection from your PC to your router (Ethernet highly recommended).
 
 '''Detailed Setup Instructions'''
-See https://github.com/qiin2333/moonlight-vplus/blob/master/README_EN.md and the linked Q&A for:
+See https://github.com/MoonofBridge24/moonlight-vplus/blob/master/README_EN.md and the linked Q&A for:
 * Adding a PC manually (if your PC is not detected)
 * Streaming over the Internet or LTE
 * Using a controller connected directly to your PC

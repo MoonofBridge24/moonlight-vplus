@@ -37,9 +37,9 @@ internal object UpdateMetadataClient {
     private const val CNB_RELEASE_PAGE_URL =
         "https://cnb.cool/AlkaidLab/moonlight-vplus-android-release/-/releases"
     private const val GITHUB_API_URL =
-        "https://api.github.com/repos/qiin2333/moonlight-vplus/releases/latest"
+        "https://api.github.com/repos/MoonofBridge24/moonlight-vplus/releases/latest"
     internal const val GITHUB_RELEASE_PAGE_URL =
-        "https://github.com/qiin2333/moonlight-vplus/releases/latest"
+        "https://github.com/MoonofBridge24/moonlight-vplus/releases/latest"
 
     private const val PRODUCT = "moonlight-vplus"
     private const val CHANNEL = "latest"

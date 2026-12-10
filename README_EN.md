@@ -3,11 +3,11 @@
 
   # Moonlight V+
 
-  [![GitHub Release](https://img.shields.io/github/v/release/qiin2333/moonlight-vplus?label=latest&style=flat-square)](https://github.com/qiin2333/moonlight-vplus/releases/latest)
+  [![GitHub Release](https://img.shields.io/github/v/release/MoonofBridge24/moonlight-vplus?label=latest&style=flat-square)](https://github.com/MoonofBridge24/moonlight-vplus/releases/latest)
   [![Android](https://img.shields.io/badge/Android-5.0+-34A853?style=flat-square&logo=android&logoColor=white)](https://developer.android.com/about/versions)
   [![License](https://img.shields.io/badge/license-GPL%20v3-EF9421?style=flat-square)](LICENSE.txt)
-  [![GitHub Stars](https://img.shields.io/github/stars/qiin2333/moonlight-vplus?style=flat-square)](https://github.com/qiin2333/moonlight-vplus/stargazers)
-  [![Downloads](https://img.shields.io/github/downloads/qiin2333/moonlight-vplus/total?style=flat-square&color=blue)](https://github.com/qiin2333/moonlight-vplus/releases)
+  [![GitHub Stars](https://img.shields.io/github/stars/MoonofBridge24/moonlight-vplus?style=flat-square)](https://github.com/MoonofBridge24/moonlight-vplus/stargazers)
+  [![Downloads](https://img.shields.io/github/downloads/MoonofBridge24/moonlight-vplus/total?style=flat-square&color=blue)](https://github.com/MoonofBridge24/moonlight-vplus/releases)
 
   **An enhanced Android game streaming client based on [Moonlight](https://github.com/moonlight-stream/moonlight-android)**
 
@@ -58,7 +58,7 @@ To choose a feature by what you want to do, see the [Moonlight V+ feature guide]
 
 ## Changes in This Fork
 
-This repository is a personal fork of [Moonlight V+](https://github.com/qiin2333/moonlight-vplus). On top of upstream it adds (from `12.18.1`):
+This repository is a personal fork of [upstream Moonlight V+](https://github.com/qiin2333/moonlight-vplus). On top of upstream it adds (from `12.18.1`). Please report issues for this fork in [this repository](https://github.com/MoonofBridge24/moonlight-vplus/issues) rather than upstream:
 
 | Category | Feature | Description |
 |----------|---------|-------------|
@@ -66,9 +66,21 @@ This repository is a personal fork of [Moonlight V+](https://github.com/qiin2333
 | | Smart hide | Shows/hides chosen keys automatically from the host mouse lock state, with two switchable candidate sets |
 | **Input** | Smart mouse mode | Switches to the trackpad low-latency local cursor while the mouse is locked and back to external-mouse behaviour on unlock, re-armed by watching the lock state (toggle in the in-stream V+ menu) |
 | | Look and cursor fixes | Trackpad / local-cursor input can rotate the view while the mouse is captured; the cursor no longer jumps to a screen corner after unlock; the local cursor layer now sits above video and below the on-screen keys and crown config page |
-| | Add-address form | The form is no longer covered by the keyboard (standalone commit, ready to send upstream) |
+| **Theme** | Accent follows the theme | Dialogs, settings, pressed states and on-accent text now follow the theme accent and text colours instead of a hard-coded brand pink |
+| | Add-address form | The form is no longer covered by the keyboard (standalone change) |
 
 To avoid clashing with upstream, this fork's release package is `com.limelight.moonofbridge` (upstream uses `com.limelight.qiin`), so both can be installed side by side; the debug package stays `com.limelight.vplus_debug`.
+
+## Changelog
+
+**12.19.2**
+
+- **Theme**: dialogs, settings, pressed states and on-accent text follow the theme accent and text colours instead of a hard-coded brand pink
+- **Crown**: the back key in smart hide's "select on screen" panel returns to the key list and restores the previous binding; that panel's confirm button follows the theme colour; leaving a key config page now releases the key highlight
+- **Input**: mouse lock detection no longer waits a fixed 350 ms and uses evidence-based confirmation instead; the selection dashed border uses a fixed state colour
+- **Details**: "local image" background source opens the picker directly; back key on the edit layout page returns to the crown submenu; fixed the edit-page smart-hide crash and the white-on-white text
+
+Full history: [Releases](https://github.com/MoonofBridge24/moonlight-vplus/releases).
 
 ## Getting Started
 
@@ -81,9 +93,9 @@ To avoid clashing with upstream, this fork's release package is `com.limelight.m
 
 ### Installation
 
-Download the latest APK from [Releases](https://github.com/qiin2333/moonlight-vplus/releases/latest), install it, and pair it with your host.
+Download the latest APK from [Releases](https://github.com/MoonofBridge24/moonlight-vplus/releases/latest), install it, and pair it with your host.
 
-Optionally, [add the app to Obtainium](https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/qiin2333/moonlight-vplus) to install it and track updates; the app's built-in update prompt stays on, so you may see both.
+Optionally, [add the app to Obtainium](https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/MoonofBridge24/moonlight-vplus) to install it and track updates; the app's built-in update prompt stays on, so you may see both.
 
 For the first stream, start with a conservative profile:
 
@@ -123,7 +135,7 @@ Useful references:
 Install JDK 17, Android SDK 36, Build Tools 36.0.0, NDK 28.2.13676358, and CMake 3.22.1 first. The build also needs two Git submodules and a separate [audio-haptics SDK](https://github.com/AlkaidLab/moonlight-audio-haptics) checkout; see [CI](.github/workflows/android-ci.yml) for the pinned revision.
 
 ```bash
-git clone --recurse-submodules https://github.com/qiin2333/moonlight-vplus.git
+git clone --recurse-submodules https://github.com/MoonofBridge24/moonlight-vplus.git
 cd moonlight-vplus
 git clone https://github.com/AlkaidLab/moonlight-audio-haptics.git ../moonlight-audio-haptics
 git -C ../moonlight-audio-haptics checkout b3f97c3bb7500ea7b1985aea568e5c7b40308d3b

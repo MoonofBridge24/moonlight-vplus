@@ -41,7 +41,7 @@
 
 有些电视盒子虽然宣称支持 HEVC，但在特定分辨率或解码路径下会黑屏或变成极低帧率。ONN 4K Pro / S905X 类设备反馈过 HEVC 黑屏或低 FPS，而 H.264 正常。PR #289 缓解了一条 Amlogic HEVC 黑屏路径，但 HEVC 极低性能仍可能是设备固件/解码器实现限制。
 
-来源：[#249](https://github.com/qiin2333/moonlight-vplus/issues/249)、[#289](https://github.com/qiin2333/moonlight-vplus/pull/289)
+来源：上游 #249、#289
 
 ### Q：MTK 电视更新后串流延迟变成几秒，是设置问题吗？
 
@@ -51,7 +51,7 @@
 
 请更新到包含 PR #300 或之后的版本。如果仍异常，请附性能覆盖层数据，以及 SurfaceFlinger、meminfo、media player state、logcat 等 ADB 诊断信息。
 
-来源：[#299](https://github.com/qiin2333/moonlight-vplus/issues/299)、[#300](https://github.com/qiin2333/moonlight-vplus/pull/300)
+来源：上游 #299、#300
 
 ### Q：HDR 发灰、过亮、过暗，或第一次颜色不正常怎么办？
 
@@ -63,7 +63,7 @@
 
 Moonlight V+ 已加入手动 HDR 亮度校准，用来处理部分设备 HDR 能力上报不准导致的观感问题。
 
-来源：[#374](https://github.com/qiin2333/moonlight-vplus/pull/374)、[#395](https://github.com/qiin2333/moonlight-vplus/issues/395)
+来源：上游 #374、#395
 
 ## 网络与远程连接
 
@@ -78,13 +78,13 @@ Moonlight V+ 已加入手动 HDR 亮度校准，用来处理部分设备 HDR 能
 
 12.6.5 之后曾出现过虚拟网络发现主机异常。PR #301 修复了 VPN 虚拟局域网设备探测问题，反馈者确认后续构建可正常识别。
 
-来源：[#297](https://github.com/qiin2333/moonlight-vplus/issues/297)、[#301](https://github.com/qiin2333/moonlight-vplus/pull/301)
+来源：上游 #297、#301
 
 ### Q：EasyTier 的 Network Secret 留空连不上？
 
 安全起见，推荐在 EasyTier 服务端设置 Network Secret。如果你确实需要空密钥，请使用包含 EasyTier 空密钥恢复逻辑的版本。应用也应该给出提示，而不是静默失败。
 
-来源：[#383](https://github.com/qiin2333/moonlight-vplus/issues/383)、[#392](https://github.com/qiin2333/moonlight-vplus/pull/392)
+来源：上游 #383、#392
 
 ## 输入
 
@@ -94,7 +94,7 @@ Moonlight V+ 已加入手动 HDR 亮度校准，用来处理部分设备 HDR 能
 
 反馈时请提供手柄型号、USB/蓝牙连接方式、Android 设备、Sunshine 设置，以及原版 Moonlight 是否同样表现。
 
-来源：[#328](https://github.com/qiin2333/moonlight-vplus/issues/328)
+来源：上游 #328
 
 ### Q：触控笔、手写笔或触控板输入不对？
 
@@ -106,7 +106,7 @@ Moonlight V+ 已加入手动 HDR 亮度校准，用来处理部分设备 HDR 能
 
 反馈触控/手写笔问题时，请说明是否平板设备、是否启用指针捕获、串流分辨率、物理屏幕分辨率、横竖屏，以及是否外接显示器。
 
-来源：[#348](https://github.com/qiin2333/moonlight-vplus/pull/348)、[#382](https://github.com/qiin2333/moonlight-vplus/pull/382)、[#312](https://github.com/qiin2333/moonlight-vplus/pull/312)
+来源：上游 #348、#382、#312
 
 ## 音频
 
@@ -116,5 +116,5 @@ Moonlight V+ 已加入手动 HDR 亮度校准，用来处理部分设备 HDR 能
 
 如果开启了音频直通，先测试关闭直通；如果接了 AVR 并需要直通，再尝试更大的直通缓冲。
 
-来源：[#298](https://github.com/qiin2333/moonlight-vplus/issues/298)
+来源：上游 #298
 

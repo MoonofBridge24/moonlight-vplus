@@ -25,6 +25,6 @@ The app also stores the most recent uncaught-exception report locally. It includ
 
 Pairing data, configuration, and caches remain on the device for their respective features. Uninstalling normally removes app-private storage but does not itself remove data already sent to Firebase. Firebase retention depends on project settings and service rules; the repository does not establish a fixed period.
 
-For questions or deletion requests about uploaded data, contact the maintainers through [project Issues](https://github.com/qiin2333/moonlight-vplus/issues). Do not post pairing certificates, host addresses, or full crash logs in a public issue. What can be located and deleted depends on available identifiers and Firebase capabilities.
+For questions or deletion requests about uploaded data, contact the maintainers through [project Issues](https://github.com/MoonofBridge24/moonlight-vplus/issues). Do not post pairing certificates, host addresses, or full crash logs in a public issue. What can be located and deleted depends on available identifiers and Firebase capabilities.
 
 Last updated: September 2026. This notice should be updated when app behavior changes.

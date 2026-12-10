@@ -21,4 +21,4 @@ Moonlight V+ 首推 [Foundation Sunshine](https://github.com/AlkaidLab/foundatio
 2. 用该主机版本和一个更早的发布包，搭配同一 Moonlight V+ 版本实测；记录操作系统、功能开关和测试结果。
 3. 在本表补充主机版本、客户端版本、发布日期和证据链接，再同步更新 README、应用内提示与商店文案。
 
-遇到“版本够新但功能不可用”时，先确认主机端配置和连接协商结果，再提交包含双方版本、系统、复现步骤与脱敏日志的 [Issue](https://github.com/qiin2333/moonlight-vplus/issues)。
+遇到“版本够新但功能不可用”时，先确认主机端配置和连接协商结果，再提交包含双方版本、系统、复现步骤与脱敏日志的 [Issue](https://github.com/MoonofBridge24/moonlight-vplus/issues)。

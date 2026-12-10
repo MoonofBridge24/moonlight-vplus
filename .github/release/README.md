@@ -24,7 +24,7 @@ For a local check with the proposed tag already present, full history fetched,
 and `gh` authenticated, run:
 
 ```sh
-GITHUB_REPOSITORY=qiin2333/moonlight-vplus \
+GITHUB_REPOSITORY=MoonofBridge24/moonlight-vplus \
   python3 .github/release/prepare-release.py preflight v12.16
 ```
 
@@ -104,7 +104,7 @@ its recorded submodule revisions. The release workflow also pins the public
 
 ```sh
 release_ref=RELEASE_TAG_OR_COMMIT
-git clone https://github.com/qiin2333/moonlight-vplus.git
+git clone https://github.com/MoonofBridge24/moonlight-vplus.git
 cd moonlight-vplus
 git checkout --detach "$release_ref"
 git submodule update --init --recursive
@@ -195,7 +195,7 @@ Keep the matching source available alongside the APK.
 ### Legacy EasyTier binaries
 
 The APK also packages `libeasytier_android_jni.so` as the manual VPN's JNI
-bridge. [VPlus #335](https://github.com/qiin2333/moonlight-vplus/pull/335)
+bridge. [VPlus #335](https://github.com/MoonofBridge24/moonlight-vplus/pull/335)
 updated both the bridge and the bundled fallback FFI to v2.6.4. The upstream
 references are the [v2.6.4 JNI source and build script](https://github.com/EasyTier/EasyTier/tree/v2.6.4/easytier-contrib/easytier-android-jni)
 and the [v2.6.4 FFI source](https://github.com/EasyTier/EasyTier/tree/v2.6.4/easytier-contrib/easytier-ffi).

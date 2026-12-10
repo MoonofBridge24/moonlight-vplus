@@ -1362,7 +1362,7 @@
         <com.limelight.preferences.WebLauncherPreference
             android:title="@string/title_privacy_policy"
             android:summary="@string/summary_privacy_policy"
-            url="https://github.com/qiin2333/moonlight-vplus/blob/master/PRIVACY_POLICY.md"/>
+            url="https://github.com/MoonofBridge24/moonlight-vplus/blob/master/PRIVACY_POLICY.md"/>
         <Preference
             android:key="pref_developer_unlock"
             android:title="@string/title_developer_unlock"

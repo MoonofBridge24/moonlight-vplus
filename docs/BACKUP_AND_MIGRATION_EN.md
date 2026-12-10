@@ -29,4 +29,4 @@ In Backup and Sync, choose Restore from Backup File or Restore Latest Backup fro
 
 A full backup is tied to the device that created it. On a replacement device, install the app and pair hosts again, then migrate settings individually or export the needed Crown profiles through their dedicated flow. For public sharing, review the profile package and never send a full backup, backup password, pairing certificate, or host address.
 
-If backup or restore fails, report client and Android versions, storage location, error text, and preview result in [Issues](https://github.com/qiin2333/moonlight-vplus/issues). Do not upload the raw backup file.
+If backup or restore fails, report client and Android versions, storage location, error text, and preview result in [Issues](https://github.com/MoonofBridge24/moonlight-vplus/issues). Do not upload the raw backup file.

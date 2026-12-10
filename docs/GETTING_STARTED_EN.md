@@ -5,7 +5,7 @@ This guide helps you connect your Android device to a computer running [Foundati
 ## 1. Prepare host and client
 
 1. Install the appropriate build from [Foundation Sunshine releases](https://github.com/AlkaidLab/foundation-sunshine/releases), finish its first-time setup, and confirm it is running.
-2. Install the Android client from [Moonlight V+ releases](https://github.com/qiin2333/moonlight-vplus/releases/latest). Put both devices on the same LAN; connect the host by Ethernet when possible.
+2. Install the Android client from [Moonlight V+ releases](https://github.com/MoonofBridge24/moonlight-vplus/releases/latest). Put both devices on the same LAN; connect the host by Ethernet when possible.
 3. Test the ordinary LAN route before adding a VPN or other virtual-network path.
 
 ## 2. Add and pair the host

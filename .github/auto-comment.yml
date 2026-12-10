@@ -1,4 +1,4 @@
 issuesOpened: >
-  If this is a question about Moonlight or you need help troubleshooting a streaming problem, please use the help channels on our [Discord server](https://moonlight-stream.org/discord) instead of GitHub issues. There are many more people available on Discord to help you and answer your questions.<br /><br />
-  This issue tracker should only be used for specific bugs or feature requests.<br /><br />
-  Thank you, and happy streaming!
+  这是 Moonlight V+ 的个人分支，问题、反馈与功能建议请直接在本仓库的 Issues 中提交，并附上客户端版本、设备型号、系统版本、复现步骤与脱敏日志。<br /><br />
+  通用 Moonlight 使用与排障可参考 [Moonlight 官方文档](https://github.com/moonlight-stream/moonlight-docs/wiki)；本分支自己的问题请留在本仓库，方便跟踪与修复。<br /><br />
+  谢谢，祝串流愉快！

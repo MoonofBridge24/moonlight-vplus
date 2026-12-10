@@ -41,7 +41,7 @@ Try these checks in order:
 
 Some TV boxes advertise HEVC support but fail or become extremely slow with certain resolutions or decoder paths. ONN 4K Pro / S905X-class reports showed HEVC black screen or very low FPS while H.264 worked. PR #289 reduced an Amlogic HEVC black-screen path, but very low HEVC performance can still be device/firmware-specific.
 
-Sources: [#249](https://github.com/qiin2333/moonlight-vplus/issues/249), [#289](https://github.com/qiin2333/moonlight-vplus/pull/289)
+Sources: upstream #249, #289
 
 ### Q: My MTK TV has several seconds of stream latency after updating. Is it a settings issue?
 
@@ -51,7 +51,7 @@ For the Hisense U7Q case, diagnostics pointed to the MTK HEVC decoder path accum
 
 Update to a build that includes PR #300 or later. If the problem remains, attach performance overlay data plus ADB diagnostics such as SurfaceFlinger, meminfo, media player state, and logcat.
 
-Sources: [#299](https://github.com/qiin2333/moonlight-vplus/issues/299), [#300](https://github.com/qiin2333/moonlight-vplus/pull/300)
+Sources: upstream #299, #300
 
 ### Q: HDR looks washed out, too bright, too dark, or inconsistent.
 
@@ -63,7 +63,7 @@ First isolate whether the issue is HDR itself:
 
 Moonlight V+ added manual HDR brightness calibration for devices with inaccurate HDR capability reporting.
 
-Sources: [#374](https://github.com/qiin2333/moonlight-vplus/pull/374), [#395](https://github.com/qiin2333/moonlight-vplus/issues/395)
+Sources: upstream #374, #395
 
 ## Network And Remote Access
 
@@ -78,13 +78,13 @@ First verify local LAN streaming works without the VPN path. Then report:
 
 A V+ regression after 12.6.5 affected virtual-network discovery for some setups. PR #301 fixed VPN virtual LAN device detection, and the reporter confirmed a later build could detect the host again.
 
-Sources: [#297](https://github.com/qiin2333/moonlight-vplus/issues/297), [#301](https://github.com/qiin2333/moonlight-vplus/pull/301)
+Sources: upstream #297, #301
 
 ### Q: EasyTier does not connect when Network Secret is empty.
 
 Prefer setting a Network Secret on the EasyTier server for safety. If you intentionally use an empty secret, use a build that includes the EasyTier empty-secret restoration. The app should make this behavior clear instead of failing silently.
 
-Sources: [#383](https://github.com/qiin2333/moonlight-vplus/issues/383), [#392](https://github.com/qiin2333/moonlight-vplus/pull/392)
+Sources: upstream #383, #392
 
 ## Input
 
@@ -94,7 +94,7 @@ If the controller works over Bluetooth but is mapped differently over USB, first
 
 When reporting, include the controller model, USB/Bluetooth mode, Android device, Sunshine setting, and whether upstream Moonlight behaves the same.
 
-Source: [#328](https://github.com/qiin2333/moonlight-vplus/issues/328)
+Source: upstream #328
 
 ### Q: Stylus, pen, or touchpad input behaves incorrectly.
 
@@ -106,7 +106,7 @@ Use a recent build first. V+ has ongoing fixes in this area:
 
 When reporting stylus/touch issues, include whether the device is a tablet, whether pointer capture is active, stream resolution, physical screen resolution, orientation, and whether an external display is used.
 
-Sources: [#348](https://github.com/qiin2333/moonlight-vplus/pull/348), [#382](https://github.com/qiin2333/moonlight-vplus/pull/382), [#312](https://github.com/qiin2333/moonlight-vplus/pull/312)
+Sources: upstream #348, #382, #312
 
 ## Audio
 
@@ -116,5 +116,5 @@ Try lowering the host audio output sample rate first. Also test a conservative s
 
 If audio passthrough is enabled, test with passthrough off, then try a larger passthrough buffer if your receiver setup needs it.
 
-Source: [#298](https://github.com/qiin2333/moonlight-vplus/issues/298)
+Source: upstream #298
 
