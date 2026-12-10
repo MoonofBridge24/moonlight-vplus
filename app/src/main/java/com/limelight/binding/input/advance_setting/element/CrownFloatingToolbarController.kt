@@ -28,6 +28,7 @@ import androidx.core.view.doOnLayout
 import com.limelight.R
 import com.limelight.ui.UiDismissKeyHandler
 import com.limelight.utils.AppSwitchStyle
+import com.limelight.utils.MenuPanelOpacity
 import com.limelight.utils.UiHelper
 import kotlin.math.hypot
 import kotlin.math.roundToInt
@@ -517,6 +518,7 @@ class CrownFloatingToolbarController(
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             setBackgroundResource(R.drawable.crown_floating_bar_bg)
+            applyPanelGlass()
             setPadding(dp(8), dp(6), dp(8), dp(6))
             elevation = dp(8).toFloat()
         }
@@ -623,6 +625,7 @@ class CrownFloatingToolbarController(
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             setBackgroundResource(R.drawable.crown_floating_bar_bg)
+            applyPanelGlass()
             setPadding(dp(8), dp(6), dp(8), dp(6))
             elevation = dp(10).toFloat()
             visibility = View.GONE
@@ -691,6 +694,7 @@ class CrownFloatingToolbarController(
         sizePopover = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
             setBackgroundResource(R.drawable.crown_floating_bar_bg)
+            applyPanelGlass()
             setPadding(dp(12), dp(10), dp(12), dp(10))
             elevation = dp(12).toFloat()
             visibility = View.GONE
@@ -877,6 +881,7 @@ class CrownFloatingToolbarController(
         themePopover = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
             setBackgroundResource(R.drawable.crown_floating_bar_bg)
+            applyPanelGlass()
             setPadding(dp(12), dp(10), dp(12), dp(10))
             elevation = dp(12).toFloat()
             isClickable = true
@@ -987,6 +992,7 @@ class CrownFloatingToolbarController(
         iconPopover = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
             setBackgroundResource(R.drawable.crown_floating_bar_bg)
+            applyPanelGlass()
             setPadding(dp(12), dp(10), dp(12), dp(10))
             elevation = dp(12).toFloat()
             visibility = View.GONE
@@ -1209,6 +1215,7 @@ class CrownFloatingToolbarController(
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             setBackgroundResource(R.drawable.crown_floating_bar_bg)
+            applyPanelGlass()
             setPadding(dp(8), dp(3), dp(8), dp(3))
             elevation = dp(10).toFloat()
         }
@@ -1289,6 +1296,7 @@ class CrownFloatingToolbarController(
         return LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
             setBackgroundResource(R.drawable.crown_floating_bar_bg)
+            applyPanelGlass()
             setPadding(dp(10), dp(8), dp(10), dp(8))
             elevation = dp(14).toFloat()
             visibility = View.GONE
@@ -1493,6 +1501,7 @@ class CrownFloatingToolbarController(
         tapBindBar = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
             setBackgroundResource(R.drawable.crown_floating_bar_bg)
+            applyPanelGlass()
             setPadding(dp(10), dp(6), dp(10), dp(8))
             elevation = dp(10).toFloat()
             visibility = View.GONE
@@ -1712,6 +1721,11 @@ class CrownFloatingToolbarController(
 
     private fun color(resId: Int): Int {
         return context.resources.getColor(resId)
+    }
+
+    /** Floating bars and popovers follow the same glass opacity as the V+ menu. */
+    private fun View.applyPanelGlass() {
+        MenuPanelOpacity.trackBackground(this, context)
     }
 
     private fun dp(value: Int): Int {

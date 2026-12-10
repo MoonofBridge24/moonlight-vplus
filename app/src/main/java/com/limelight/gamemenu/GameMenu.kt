@@ -83,6 +83,7 @@ import com.limelight.ui.showAppInfoSheet
 import com.limelight.utils.AppActionSheet
 import com.limelight.utils.AppDialogStyler
 import com.limelight.utils.KeyCodeMapper
+import com.limelight.utils.MenuPanelOpacity
 import com.limelight.utils.UiHelper
 import org.json.JSONArray
 import org.json.JSONObject
@@ -1914,6 +1915,8 @@ class GameMenu(
             layoutParams.alpha = renderingProfile.windowAlpha(boundedOpacity)
             window.attributes = layoutParams
         }
+        // Panels already drawn over the stream follow the same slider, not the stored value.
+        MenuPanelOpacity.refreshAll(game, boundedOpacity)
     }
 
     private fun persistGameMenuOpacity(opacity: Int) {

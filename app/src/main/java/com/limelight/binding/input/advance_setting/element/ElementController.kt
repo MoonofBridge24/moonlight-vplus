@@ -40,6 +40,7 @@ import android.widget.Toast
 import androidx.appcompat.widget.SwitchCompat
 import androidx.core.content.ContextCompat
 import com.limelight.utils.AppDialogStyler
+import com.limelight.utils.MenuPanelOpacity
 import com.limelight.utils.UiHelper
 import com.limelight.utils.AppSwitchSpec
 import com.google.gson.Gson
@@ -1669,6 +1670,8 @@ class ElementController(private val controllerManager: ControllerManager, layout
         val night = isNightMode()
         if (night) {
             scrollView.setBackgroundResource(R.drawable.crown_inspector_panel_bg)
+            // Night inspector glass is a crown panel too: follow the menu opacity setting.
+            MenuPanelOpacity.trackBackground(scrollView, context)
         }
         scrollView.setPadding(
             scrollView.paddingLeft,

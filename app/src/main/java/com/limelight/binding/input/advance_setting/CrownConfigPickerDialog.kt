@@ -17,10 +17,12 @@ import android.widget.LinearLayout
 import android.widget.ListView
 import android.widget.TextView
 import android.view.WindowManager
+import androidx.core.content.ContextCompat
 import com.limelight.R
 import com.limelight.binding.input.MenuAxisNavigationState
 import com.limelight.ui.UiDialogKeyHandler
 import com.limelight.utils.AppDialogStyler
+import com.limelight.utils.MenuPanelOpacity
 import com.limelight.utils.UiHelper
 
 /** Only the configuration editor opens this picker; executing a bound action never does. */
@@ -119,6 +121,7 @@ class CrownConfigPickerDialog(
         super.onCreate(savedInstanceState)
         // Keep the styled title/buttons; the list is our own ListView, not the system one.
         AppDialogStyler.applyChrome(this, context)
+        applyPanelOpacity()
         choices.post {
             if (isShowing) {
                 choices.requestFocus()
@@ -129,6 +132,19 @@ class CrownConfigPickerDialog(
                 }
             }
         }
+    }
+
+    /** Configuration picking is a crown panel too: its glass follows the menu opacity setting. */
+    private fun applyPanelOpacity() {
+        val dialogWindow = window ?: return
+        // The picker draws the app dialog glass, so scale that drawable instead of reading
+        // the window background back: Window has no public getBackground() in the SDK stubs.
+        val backdrop = MenuPanelOpacity.scale(
+            ContextCompat.getDrawable(context, R.drawable.app_dialog_bg_cute),
+            context
+        ) ?: return
+        dialogWindow.setBackgroundDrawable(backdrop)
+        MenuPanelOpacity.track(backdrop, context)
     }
 
     override fun onStart() {

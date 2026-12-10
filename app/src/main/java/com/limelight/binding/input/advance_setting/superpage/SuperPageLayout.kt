@@ -8,8 +8,10 @@ import android.content.Context
 import android.os.Build
 import android.util.AttributeSet
 import android.view.MotionEvent
+import android.view.View
 import android.view.animation.AccelerateDecelerateInterpolator
 import android.widget.FrameLayout
+import com.limelight.utils.MenuPanelOpacity
 
 open class SuperPageLayout : FrameLayout {
 
@@ -31,6 +33,7 @@ open class SuperPageLayout : FrameLayout {
     private var animator: ObjectAnimator? = null
     var lastPage: SuperPageLayout? = null
     internal var fitToViewport = false
+    private var followMenuOpacity = true
 
     constructor(context: Context) : super(context)
     constructor(context: Context, attrs: AttributeSet?) : super(context, attrs)
@@ -38,6 +41,42 @@ open class SuperPageLayout : FrameLayout {
 
     @TargetApi(Build.VERSION_CODES.LOLLIPOP)
     constructor(context: Context, attrs: AttributeSet?, defStyleAttr: Int, defStyleRes: Int) : super(context, attrs, defStyleAttr, defStyleRes)
+
+    override fun onFinishInflate() {
+        super.onFinishInflate()
+        // Every crown page puts its panel glass on the first child that has a background;
+        // scale that one so all pages inherit the V+ menu opacity setting.
+        if (followMenuOpacity) {
+            backdropView()?.let { backdrop -> MenuPanelOpacity.trackBackground(backdrop, context) }
+        }
+    }
+
+    /** Public so a page built in code can re-scale its glass after swapping the backdrop. */
+    fun refreshPanelOpacity(percent: Int = MenuPanelOpacity.percent(context)) {
+        backdropView()?.let { backdrop -> MenuPanelOpacity.trackBackground(backdrop, context, percent) }
+    }
+
+    /**
+     * The V+ menu page fades its whole window, so its glass must not be scaled on top of
+     * that. Every other crown page keeps following the menu opacity.
+     */
+    fun setFollowMenuOpacity(follow: Boolean) {
+        followMenuOpacity = follow
+        val backdrop = backdropView() ?: return
+        if (follow) {
+            MenuPanelOpacity.trackBackground(backdrop, context)
+        } else {
+            MenuPanelOpacity.forget(backdrop.background)
+        }
+    }
+
+    private fun backdropView(): View? {
+        for (index in 0 until childCount) {
+            val child = getChildAt(index)
+            if (child.background != null) return child
+        }
+        return null
+    }
 
     override fun onInterceptTouchEvent(ev: MotionEvent): Boolean {
         if (disableTouch) return true

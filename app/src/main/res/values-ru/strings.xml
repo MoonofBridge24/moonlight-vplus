@@ -1650,7 +1650,7 @@
     <string name="summary_game_menu_cards_selected">Показаны: %1$s</string>
     <string name="summary_game_menu_cards_none">Карточек нет</string>
     <string name="title_game_menu_opacity">Непрозрачность меню</string>
-    <string name="summary_game_menu_opacity">Непрозрачность меню трансляции. В режиме для слабых устройств меню остаётся непрозрачным.</string>
+    <string name="summary_game_menu_opacity">Прозрачность меню трансляции и его панелей. В режиме для слабых устройств меню остаётся непрозрачным.</string>
     <string name="game_menu_opacity_button">Изменить непрозрачность меню, сейчас %1$d%%</string>
     <string name="game_menu_card_list_separator">", "</string>
     <string name="toast_enable_mic_redirect">Сначала включите передачу микрофона в настройках</string>

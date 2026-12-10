@@ -29,6 +29,9 @@ class PageSuperMenuController(
     private val listLayout: LinearLayout = superMenuPage.findViewById(R.id.page_super_menu_list)
 
     init {
+        // This page is the menu whose window already fades itself; scaling its glass
+        // again would dim it twice as the opacity slider moves.
+        superMenuPage.setFollowMenuOpacity(false)
         pageNull.setPageReturnListener(object : SuperPageLayout.ReturnListener {
             override fun returnCallBack() {
                 superPagesController.openNewPage(superMenuPage)

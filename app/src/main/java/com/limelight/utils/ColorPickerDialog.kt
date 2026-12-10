@@ -179,6 +179,8 @@ class ColorPickerDialog(
         masterLayout.addView(controlsScrollView, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
 
         setContentView(masterLayout)
+        // The picker is a crown panel as well: same glass multiplier as the menu.
+        MenuPanelOpacity.trackBackground(masterLayout, context)
         window?.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
         window?.setDimAmount(0.35f)
 
