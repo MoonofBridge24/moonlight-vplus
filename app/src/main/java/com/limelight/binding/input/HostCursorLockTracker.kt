@@ -15,19 +15,16 @@ import com.limelight.LimeLog
  *
  * 过滤规则：
  * 1. 可见报文（或任何携带真实位图的报文）立刻解锁，不加延迟。
- * 2. 不可见报文只算「候选锁定」，要稳定 [HIDDEN_CONFIRM_MS] 且期间没有可见报文才确认。
- * 3. 候选期间只要按着鼠标键（拖动窗口、框选文字正是这种姿势）就不确认，只轮询；
- *    松开后还要再等 [HIDDEN_AFTER_RELEASE_MS]，让拖动结束时的光标形状报文先到。
+ * 2. 不可见报文立刻确认锁定，没有全局固定延迟——进游戏时不再白等。
+ * 3. 只有两种「有证据」的情况才推迟确认：按着鼠标键期间（拖动窗口、框选文字正是这种
+ *    姿势）只轮询；松开后 [HIDDEN_AFTER_RELEASE_MS] 内也先等，让拖动收尾的光标形状报文先到。
  * 4. 确认后的锁定保持到下一次可见报文。
  */
 object HostCursorLockTracker {
-    /** 不可见状态需要稳定这么久才算锁定。 */
-    private const val HIDDEN_CONFIRM_MS = 350L
-
     /** 按住鼠标键期间的轮询间隔，只轮询不确认。 */
     private const val HIDDEN_REPOLL_MS = 200L
 
-    /** 松开鼠标键后至少再等这么久，给拖动收尾的光标报文留出时间。 */
+    /** 松开鼠标键后的观察窗口，给拖动收尾的光标报文留出时间。 */
     private const val HIDDEN_AFTER_RELEASE_MS = 250L
 
     private val handler = Handler(Looper.getMainLooper())
@@ -116,7 +113,7 @@ object HostCursorLockTracker {
         }
         hiddenSince = SystemClock.elapsedRealtime()
         heldDeferLogged = false
-        scheduleConfirm(HIDDEN_CONFIRM_MS)
+        scheduleConfirm(0L)
     }
 
     private fun cancelPending() {
@@ -126,7 +123,7 @@ object HostCursorLockTracker {
         handler.removeCallbacksAndMessages(null)
     }
 
-    private fun scheduleConfirm(delay: Long = HIDDEN_CONFIRM_MS) {
+    private fun scheduleConfirm(delay: Long) {
         val token = ++confirmToken
         handler.postDelayed({
             if (token != confirmToken) {
@@ -136,19 +133,21 @@ object HostCursorLockTracker {
                 return@postDelayed
             }
             val now = SystemClock.elapsedRealtime()
+            val (held, releasedAt) = synchronized(this) { heldMask to lastReleaseAt }
             when {
                 // 还按着键：拖动窗口/框选文字，这种「不可见」不可信，等松手
-                heldMask != 0 -> {
+                held != 0 -> {
                     if (!heldDeferLogged) {
                         heldDeferLogged = true
                         LimeLog.info("Host cursor lock deferred: mouse button held")
                     }
                     scheduleConfirm(HIDDEN_REPOLL_MS)
                 }
-                // 刚松手：先让拖动收尾的形状报文到达
-                lastReleaseAt != 0L && now - lastReleaseAt < HIDDEN_AFTER_RELEASE_MS ->
-                    scheduleConfirm(HIDDEN_AFTER_RELEASE_MS)
-                now - hiddenSince < HIDDEN_CONFIRM_MS -> scheduleConfirm(HIDDEN_CONFIRM_MS)
+                // 刚松手：先让拖动收尾的形状报文到达，窗口一过立刻确认
+                releasedAt != 0L && now - releasedAt < HIDDEN_AFTER_RELEASE_MS -> {
+                    val remaining = HIDDEN_AFTER_RELEASE_MS - (now - releasedAt)
+                    scheduleConfirm(if (remaining > 0L) remaining else 0L)
+                }
                 else -> setLocked(true)
             }
         }, delay)
