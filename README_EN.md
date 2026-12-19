@@ -40,9 +40,12 @@ Moonlight V+ extends [moonlight-android](https://github.com/moonlight-stream/moo
 | | Enhanced touch | Stylus, pen, multi-touch, and trackpad mode | `12.3.10` |
 | | Motion assist | Gyroscope aim / look with adjustable sensitivity | `12.3.3` |
 | | Multi-gamepad | Auto-detect Xbox / PS / Switch / third-party controllers | `12.5.3` |
+| | Local mouse capture | Mouse mode avoids system back gestures and the notification shade; toggle with `Ctrl+Alt+Shift+L` | `12.19.3` |
+| | Three-finger pan / zoom | Off by default; pan and zoom the streamed picture, including zoom-out and panning off-screen, reset from the menu | `12.19.3` |
 | **UI** | App desktop polish | Thumbnail backgrounds, custom sorting | |
 | | Action cards | Quick-access shortcuts, commands, and performance panels | |
 | | Live bitrate tuning | Adjust bitrate from the in-stream menu without disconnecting | `12.3.10` |
+| | Settings search | Filter settings by keyword | `12.19.3` |
 | | Floating ball | Gesture-based shortcut bubble | `12.7.3` |
 | | QR pairing | Scan QR code to pair with host | `12.7.4` |
 | **Streaming+** | External display | One-tap secondary screen with rotation sync | `12.6.5` |
@@ -72,6 +75,14 @@ This repository is a personal fork of [upstream Moonlight V+](https://github.com
 To avoid clashing with upstream, this fork's release package is `com.limelight.moonofbridge` (upstream uses `com.limelight.qiin`), so both can be installed side by side; the debug package stays `com.limelight.vplus_debug`.
 
 ## Changelog
+
+**12.19.3**
+
+- **Upstream sync**: merged upstream Moonlight V+ up to `e6907e25` (35 commits across 12.18.1 → 12.18.18)
+- **Input**: local mouse capture (mouse mode no longer triggers back gestures or the notification shade; toggle with `Ctrl+Alt+Shift+L`); new three-finger pan / zoom gesture (off by default, supports zoom-out, panning off-screen and a menu reset); larger edge touch targets on the streamed picture; automatic keyboard capture path, the keyboard no longer pops up after disabling the multi-finger keyboard gesture; external-display mouse capture restored; fixed right-stick drift after turning off motion assist or leaving the in-stream menu; stale controller input is cleared on focus loss / disconnect and trigger pressure merges correctly; avoid input stalls from controller battery polling
+- **UI**: settings keyword search; redesigned controller visualization diagnostics; crown market uses a side navigation bar and compact cards in landscape and is no longer covered by system bars; the app list focuses the running or first app
+- **Performance & audio**: host pacing uses the native timeline with better 60 Hz frame pacing; EasyTier reuses in-progress direct-connection probes and updates its shared core to r8; fixed the API 22 PCM passthrough crash and AC-3 / E-AC-3 passthrough fallback to Opus
+- **Other**: fixed keys collapsing into a vertical column after re-entering a stream and zero resolution scale edge cases; CI dependency cache governance; unused string and invalid translation cleanup
 
 **12.19.2**
 
