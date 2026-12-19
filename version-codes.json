@@ -15,6 +15,10 @@
     "v12.19.2": {
       "commit": "2f97f323b0b01019dcdb7e2d7fb3f026fa4eeebd",
       "versionCode": 121531021
+    },
+    "v12.19.3": {
+      "commit": "d49bb61b3113e997b32144642da47d00d8e9b836",
+      "versionCode": 121531023
     }
   },
   "schema": 1
