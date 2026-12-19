@@ -30,6 +30,7 @@ class CrownConfigPickerDialog(
     context: Context,
     configChoices: List<CrownConfigChoice>,
     private val readAxes: (MotionEvent) -> Pair<List<Pair<Float, Float>>, Float>,
+    private val onInputFocusLost: () -> Unit,
     private val onSelected: (CrownConfigChoice) -> Unit
 ) : AlertDialog(context, R.style.AppDialogStyle) {
     private class Source {
@@ -419,6 +420,7 @@ class CrownConfigPickerDialog(
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
+        if (ownsWindowFocus && !hasFocus && isShowing) onInputFocusLost()
         ownsWindowFocus = hasFocus
         if (!hasFocus) {
             sources.filterValues { it.navigation.activeKeyCode != null || it.scroll.activeKeyCode != null }

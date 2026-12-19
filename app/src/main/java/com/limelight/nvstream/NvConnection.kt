@@ -675,7 +675,7 @@ open class NvConnection(
         }
     }
 
-    fun sendMouseButtonDown(mouseButton: Byte) {
+    open fun sendMouseButtonDown(mouseButton: Byte) {
         // 拖动窗口、框选文字时按键会一直按着，宿主光标锁定判定的去噪要用到
         HostCursorLockTracker.onMouseButtonChanged(mouseButton, true)
         if (!isMonkey) {
@@ -683,7 +683,7 @@ open class NvConnection(
         }
     }
 
-    fun sendMouseButtonUp(mouseButton: Byte) {
+    open fun sendMouseButtonUp(mouseButton: Byte) {
         HostCursorLockTracker.onMouseButtonChanged(mouseButton, false)
         if (!isMonkey) {
             MoonBridge.sendMouseButton(MouseButtonPacket.RELEASE_EVENT, mouseButton)

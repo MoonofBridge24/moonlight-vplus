@@ -129,6 +129,7 @@ class ElementController(private val controllerManager: ControllerManager, layout
     private var lastTapTimeMs = 0L
     private var hazardHapticElement: Element? = null
     private var gridSnapVisible = true
+    private var anchorSizeListenerAttached = false
 
     private val idleFadeRunnable = Runnable {
         if (mode === Mode.Normal && idleFadeEnabled) {
@@ -894,6 +895,20 @@ class ElementController(private val controllerManager: ControllerManager, layout
         if (mode === Mode.Normal && idleFadeEnabled) {
             scheduleIdleFade()
         }
+        if (!anchorSizeListenerAttached) {
+            anchorSizeListenerAttached = true
+            elementsLayout.addOnLayoutChangeListener(object : View.OnLayoutChangeListener {
+                override fun onLayoutChange(
+                    view: View,
+                    left: Int, top: Int, right: Int, bottom: Int,
+                    oldLeft: Int, oldTop: Int, oldRight: Int, oldBottom: Int
+                ) {
+                    if (right - left != oldRight - oldLeft || bottom - top != oldBottom - oldTop) {
+                        applyStoredAnchors()
+                    }
+                }
+            })
+        }
         elementsLayout.post { applyStoredAnchors() }
         if (mode === Mode.Edit) floatingToolbarController.onElementDragFinished()
     }
@@ -1279,9 +1294,16 @@ class ElementController(private val controllerManager: ControllerManager, layout
         })
 
     }
+
+    /**
+     * Re-derives runtime geometry from the stored basis. This never writes back to the
+     * database: a transient canvas (e.g. before the window rotates) can only misplace
+     * elements for that frame, and the next size change restores them.
+     */
     private fun applyStoredAnchors() {
-        val canvasW = elementsLayout.width.takeIf { it > 0 } ?: context.resources.displayMetrics.widthPixels
-        val canvasH = elementsLayout.height.takeIf { it > 0 } ?: context.resources.displayMetrics.heightPixels
+        val canvasW = elementsLayout.width
+        val canvasH = elementsLayout.height
+        if (canvasW <= 0 || canvasH <= 0) return
         for (element in elementList) {
             if (element.crownExtraInt(Element.CROWN_EXTRA_REF_WIDTH) <= 0) {
                 element.persistCrownLayoutExtras()
