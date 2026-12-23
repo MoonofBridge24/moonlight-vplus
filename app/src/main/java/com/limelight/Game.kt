@@ -183,7 +183,11 @@ class Game : ThemedComponentActivity(), SurfaceHolder.Callback,
     var virtualController: VirtualController? = null
     lateinit var panZoomHandler: PanZoomHandler
     private lateinit var remoteImeController: RemoteImeController
-    /** 本地输入法是否正在显示；显示期间智能隐藏按「未锁定」处理 */
+    /** 本地输入法是否正在显示 */
+    private var imeVisible = false
+    /** 宿主文本框是否仍有焦点；输入法收起后宿主光标可能仍被文本框藏着 */
+    private var hostTextFocused = false
+    /** 输入态（本地输入法可见或宿主文本框聚焦）；输入期间智能隐藏按「未锁定」处理 */
     private var imeInputActive = false
     @Volatile private var destroying = false
     private var audioVibrationService: AudioVibrationService? = null
@@ -601,7 +605,14 @@ class Game : ThemedComponentActivity(), SurfaceHolder.Callback,
         panZoomHandler = PanZoomHandler(this, streamView, cursorOverlayView, ::updatePipAutoEnter)
         remoteImeController = RemoteImeController(this, streamView, panZoomHandler,
             autoShowEnabled = prefConfig.remoteImeAutoShow)
-        remoteImeController.onImeVisibleChanged = { visible -> updateImeInputActive(visible) }
+        remoteImeController.onImeVisibleChanged = { visible ->
+            imeVisible = visible
+            pushTextInputActive()
+        }
+        remoteImeController.onHostTextFocusChanged = { focused ->
+            hostTextFocused = focused
+            pushTextInputActive()
+        }
 
         val backgroundTouchView = findViewById<View>(R.id.backgroundTouchView)
         backgroundTouchView.setOnTouchListener(this)
@@ -3476,7 +3487,12 @@ class Game : ThemedComponentActivity(), SurfaceHolder.Callback,
         )
     }
 
-    private fun updateImeInputActive(active: Boolean) {
+    /** 本地输入法可见或宿主文本框聚焦期间都算输入态，收起输入法时宿主文本框可能还盯在原地 */
+    private fun pushTextInputActive() {
+        val active = imeVisible || hostTextFocused
+        if (imeInputActive == active) {
+            return
+        }
         imeInputActive = active
         controllerManager?.elementController?.onTextInputActiveChanged(active)
     }

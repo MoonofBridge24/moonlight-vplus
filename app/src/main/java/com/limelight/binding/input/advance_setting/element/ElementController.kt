@@ -148,8 +148,11 @@ class ElementController(private val controllerManager: ControllerManager, layout
     private var smartHideHideWhenLockedExclude = false
     private val smartHiddenElementIds = HashSet<Long>()
     private var hostCursorVisible: Boolean? = null
-    /** 本地输入法正在显示：宿主此时会把系统光标藏起来，不能据此判定鼠标被锁定 */
+    /** 输入态：本地输入法正在显示或宿主文本框仍聚焦；宿主此时会把系统光标藏起来，不能据此判定鼠标被锁定 */
     private var textInputActive = false
+    /** 输入态结束后先按未锁定、等宿主刷新光标报文的宽限截止时刻；0 表示不在宽限窗口内 */
+    private var textInputReleaseUntil = 0L
+    private var textInputReleaseToken = 0
     /** 程序回写编辑页那个外显开关时置位，免得触发监听器把状态又翻回去 */
     private var bindingSmartHideSwitch = false
 
@@ -925,6 +928,11 @@ class ElementController(private val controllerManager: ControllerManager, layout
             return
         }
         hostCursorVisible = visible
+        if (textInputReleaseUntil != 0L) {
+            // 宿主已经刷新了光标报文，宽限窗口到此为止，按真实状态重算
+            textInputReleaseUntil = 0L
+            textInputReleaseToken++
+        }
         applySmartHide()
         updateSmartHideSummary()
     }
@@ -932,12 +940,28 @@ class ElementController(private val controllerManager: ControllerManager, layout
     /**
      * 本地输入法显示状态变化时调用。输入期间宿主会把系统光标藏起来（文本框焦点 / 自绘插入符），
      * 光标报文随之变成「不可见」；此时按未锁定处理，输入法收起后再按光标的真实状态重算。
+     * 收起瞬间宿主侧文本框焦点往往还在、光标还是隐藏旧值，留一段宽限窗口等宿主刷新报文。
      */
     fun onTextInputActiveChanged(active: Boolean) {
         if (textInputActive == active) {
             return
         }
         textInputActive = active
+        val releaseToken = ++textInputReleaseToken
+        if (active) {
+            textInputReleaseUntil = 0L
+        } else {
+            textInputReleaseUntil = SystemClock.elapsedRealtime() +
+                    SmartHideLockPolicy.INPUT_RELEASE_GRACE_MS
+            handler.postDelayed({
+                if (releaseToken != textInputReleaseToken) {
+                    return@postDelayed
+                }
+                textInputReleaseUntil = 0L
+                applySmartHide()
+                updateSmartHideSummary()
+            }, SmartHideLockPolicy.INPUT_RELEASE_GRACE_MS)
+        }
         applySmartHide()
         updateSmartHideSummary()
     }
@@ -1012,8 +1036,8 @@ class ElementController(private val controllerManager: ControllerManager, layout
     }
 
     private fun applySmartHide() {
-        // 光标不可见 = 鼠标被锁定，正在控制视角；输入法弹起时按未锁定处理
-        val locked = SmartHideLockPolicy.isLocked(hostCursorVisible, textInputActive)
+        // 光标不可见 = 鼠标被锁定，正在控制视角；输入态及刚结束的宽限窗口内按未锁定处理
+        val locked = SmartHideLockPolicy.isLocked(hostCursorVisible, textInputActive, isTextInputReleasing())
         for (element in elementList) {
             val id = element.elementId ?: continue
             val hideNow = smartHideHidesNow(id, locked)
@@ -1029,6 +1053,10 @@ class ElementController(private val controllerManager: ControllerManager, layout
             }
         }
     }
+
+    /** 输入态刚结束、还没等到宿主刷新光标报文的宽限窗口内 */
+    private fun isTextInputReleasing(): Boolean =
+        textInputReleaseUntil != 0L && SystemClock.elapsedRealtime() < textInputReleaseUntil
 
     private fun updateSmartHideSummary() {
         val summaryView = pageEdit.findViewById<View>(R.id.page_edit_smart_hide_summary) as? TextView
@@ -1067,7 +1095,8 @@ class ElementController(private val controllerManager: ControllerManager, layout
             parts.add(context.getString(R.string.crown_smart_hide_summary_no_target))
         }
         val stateText = when {
-            textInputActive -> context.getString(R.string.crown_smart_hide_mouse_text_input)
+            textInputActive || isTextInputReleasing() ->
+                context.getString(R.string.crown_smart_hide_mouse_text_input)
             hostCursorVisible == false -> context.getString(R.string.crown_smart_hide_mouse_locked)
             hostCursorVisible == true -> context.getString(R.string.crown_smart_hide_mouse_unlocked)
             else -> context.getString(R.string.crown_smart_hide_mouse_no_signal)

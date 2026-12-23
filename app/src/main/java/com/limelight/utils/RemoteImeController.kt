@@ -35,6 +35,8 @@ class RemoteImeController(
     private var reportedImeVisible = false
     /** 本地输入法显示状态变化（主线程）；供智能隐藏在输入期间按未锁定处理 */
     var onImeVisibleChanged: ((Boolean) -> Unit)? = null
+    /** 宿主文本框焦点变化（主线程）；输入法收起后文本框仍可能保持焦点，光标照样被藏 */
+    var onHostTextFocusChanged: ((Boolean) -> Unit)? = null
     @Volatile private var disposed = false
     private var generation = 0L
     private val avoidanceSession = ImeAvoidanceSession()
@@ -73,7 +75,7 @@ class RemoteImeController(
             if (RemoteTextContextPolicy.isTrustedDeactivation(context, activeActivationId)) {
                 latestRevision = revision
                 generation++
-                latestContext = null
+                updateTextFocus(null)
                 avoidanceSession.invalidateTarget()
                 if (!avoidanceSession.userControlled) panZoomHandler.setImeOffsetY(0f)
                 if (autoOwned) {
@@ -87,7 +89,7 @@ class RemoteImeController(
             latestRevision = revision
             generation++
             val acceptedGeneration = generation
-            latestContext = context
+            updateTextFocus(context)
             avoidanceSession.offer(context, SystemClock.elapsedRealtime())
             streamView.setRemoteTextInputOptions(
                 context.hasFlag(RemoteTextContext.FLAG_PASSWORD),
@@ -205,6 +207,15 @@ class RemoteImeController(
         )
     }
 
+    private fun updateTextFocus(context: RemoteTextContext?) {
+        val wasFocused = latestContext != null
+        latestContext = context
+        val focused = context != null
+        if (wasFocused != focused) {
+            onHostTextFocusChanged?.invoke(focused)
+        }
+    }
+
     private fun reportImeVisible(visible: Boolean) {
         if (reportedImeVisible == visible) return
         reportedImeVisible = visible
@@ -221,7 +232,7 @@ class RemoteImeController(
             (activity.getSystemService(Context.INPUT_METHOD_SERVICE) as? InputMethodManager)
                 ?.hideSoftInputFromWindow(streamView.windowToken, 0)
         }
-        latestContext = null
+        updateTextFocus(null)
         latestInsets = null
         imeWasVisible = false
         reportedImeVisible = false
@@ -240,7 +251,7 @@ class RemoteImeController(
         activity.runOnUiThread {
             if (disposed) return@runOnUiThread
             generation++
-            latestContext = null
+            updateTextFocus(null)
             latestRevision = -1L
             latestInsets = null
             imeWasVisible = false

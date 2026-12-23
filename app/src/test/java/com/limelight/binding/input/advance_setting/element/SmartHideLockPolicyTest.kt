@@ -37,4 +37,22 @@ class SmartHideLockPolicyTest {
         assertTrue(SmartHideLockPolicy.hasState(hostCursorVisible = true, textInputActive = false))
         assertTrue(SmartHideLockPolicy.hasState(hostCursorVisible = false, textInputActive = false))
     }
+
+    @Test
+    fun releasingTextInputIsUnlockedWhileCursorReportIsStale() {
+        assertFalse(SmartHideLockPolicy.isLocked(
+            hostCursorVisible = false, textInputActive = false, releasingInput = true))
+    }
+
+    @Test
+    fun releaseGraceEndsBackToCursorReport() {
+        assertTrue(SmartHideLockPolicy.isLocked(
+            hostCursorVisible = false, textInputActive = false, releasingInput = false))
+    }
+
+    @Test
+    fun releaseGraceKeepsVisibleCursorUnlocked() {
+        assertFalse(SmartHideLockPolicy.isLocked(
+            hostCursorVisible = true, textInputActive = false, releasingInput = true))
+    }
 }
