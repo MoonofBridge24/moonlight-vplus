@@ -66,7 +66,6 @@ import com.limelight.R
 import com.limelight.StreamActionExecutor
 import com.limelight.binding.input.advance_setting.element.ElementController
 import com.limelight.binding.input.GameInputDevice
-import com.limelight.binding.input.KeyboardTranslator
 import com.limelight.binding.input.MenuAxisNavigationState
 import com.limelight.binding.input.advance_setting.ControllerManager
 import com.limelight.binding.input.advance_setting.KeyboardKeyPickerController
@@ -3438,7 +3437,7 @@ class GameMenu(
             { game.toggleKeyboard() }, "game_menu_toggle_keyboard", true))
 
         normalOptions.add(MenuOption(getString(R.string.game_menu_toggle_host_keyboard), true,
-            { sendKeys(shortArrayOf(KeyboardTranslator.VK_LWIN.s(), KeyboardTranslator.VK_LCONTROL.s(), KeyboardTranslator.VK_O.s())) },
+            { actionExecutor.execute("toggle_host_keyboard") },
             "game_menu_toggle_host_keyboard", true))
 
         normalOptions.add(MenuOption(getString(R.string.game_menu_send_keys),
