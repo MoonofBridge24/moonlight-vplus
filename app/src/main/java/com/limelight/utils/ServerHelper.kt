@@ -17,6 +17,7 @@ import com.limelight.nvstream.jni.MoonBridge
 import com.limelight.preferences.PreferenceConfiguration
 import com.limelight.utils.easytier.LanDirectConfig
 import com.limelight.utils.easytier.LanDirectRuntime
+import com.google.gson.JsonArray
 import org.xmlpull.v1.XmlPullParserException
 import java.io.FileNotFoundException
 import java.io.IOException
@@ -194,6 +195,140 @@ object ServerHelper {
             val toastMessage = message
             parent.runOnUiThread { Toast.makeText(parent, toastMessage, Toast.LENGTH_LONG).show() }
         }.start()
+    }
+
+    private val shutdownMenuKeywords = listOf(
+        "关机", "關機", "关闭电脑", "關閉電腦", "shutdown", "shut down",
+        "poweroff", "power off", "power-off"
+    )
+
+    private val rebootMenuKeywords = listOf(
+        "重启", "重啟", "重新启动", "重新啟動", "reboot", "restart"
+    )
+
+    fun pcShutdown(
+        parent: Activity,
+        computer: ComputerDetails,
+        managerBinder: ComputerManagerService.ComputerManagerBinder,
+        onComplete: Runnable?
+    ) {
+        sendHostPowerMenuCommand(
+            parent, computer, managerBinder, onComplete,
+            shutdownMenuKeywords,
+            R.string.pcview_menu_shutdown_sending,
+            R.string.pcview_menu_shutdown_success,
+            R.string.pcview_menu_shutdown_fail,
+            R.string.pcview_menu_shutdown_no_command
+        )
+    }
+
+    fun pcReboot(
+        parent: Activity,
+        computer: ComputerDetails,
+        managerBinder: ComputerManagerService.ComputerManagerBinder,
+        onComplete: Runnable?
+    ) {
+        sendHostPowerMenuCommand(
+            parent, computer, managerBinder, onComplete,
+            rebootMenuKeywords,
+            R.string.pcview_menu_reboot_sending,
+            R.string.pcview_menu_reboot_success,
+            R.string.pcview_menu_reboot_fail,
+            R.string.pcview_menu_reboot_no_command
+        )
+    }
+
+    private fun sendHostPowerMenuCommand(
+        parent: Activity,
+        computer: ComputerDetails,
+        managerBinder: ComputerManagerService.ComputerManagerBinder,
+        onComplete: Runnable?,
+        keywords: List<String>,
+        sendingRes: Int,
+        successRes: Int,
+        failRes: Int,
+        noCommandRes: Int
+    ) {
+        Toast.makeText(
+            parent,
+            parent.getString(sendingRes, computer.name),
+            Toast.LENGTH_SHORT
+        ).show()
+
+        val directUse = LanDirectRuntime.retainSelection(computer)
+        Thread {
+            var message: String
+            try {
+                val httpConn = NvHTTP(
+                    getCurrentAddressFromComputer(computer), computer.httpsPort,
+                    managerBinder.getUniqueId(), "", computer.serverCert, PlatformBinding.getCryptoProvider(parent)
+                )
+                val apps = httpConn.getAppList()
+                val runningGameId = computer.runningGameId
+                val candidates = if (runningGameId != 0) {
+                    apps.filter { it.appId == runningGameId }
+                } else {
+                    apps
+                }
+                val commandIds = candidates.mapNotNull { app ->
+                    findHostMenuCommandId(app.cmdList, keywords)
+                }.distinct()
+                if (commandIds.isEmpty()) {
+                    message = parent.resources.getString(noCommandRes)
+                } else {
+                    // 主机只执行当前/上次 _app 的 menu_cmds；空闲时 _app 未知，
+                    // 因此向每个候选应用各发一次；每个应用只发第一个匹配指令，避免重复执行。
+                    val succeeded = commandIds.any { httpConn.sendSuperCmd(it) }
+                    message = parent.resources.getString(if (succeeded) successRes else failRes)
+                }
+            } catch (e: HostHttpResponseException) {
+                message = e.message
+            } catch (e: UnknownHostException) {
+                message = parent.resources.getString(R.string.error_unknown_host)
+            } catch (e: FileNotFoundException) {
+                message = parent.resources.getString(R.string.error_404)
+            } catch (e: Exception) {
+                when (e) {
+                    is IOException, is XmlPullParserException -> {
+                        message = e.message?.takeIf { it.isNotBlank() }
+                            ?: parent.getString(failRes)
+                        e.printStackTrace()
+                    }
+                    is InterruptedException -> {
+                        message = parent.resources.getString(R.string.error_interrupted)
+                    }
+                    else -> throw e
+                }
+            } finally {
+                directUse?.close()
+                onComplete?.run()
+            }
+
+            val toastMessage = message
+            parent.runOnUiThread { Toast.makeText(parent, toastMessage, Toast.LENGTH_LONG).show() }
+        }.start()
+    }
+
+    private fun findHostMenuCommandId(cmdList: JsonArray?, keywords: List<String>): String? {
+        if (cmdList == null) return null
+        for (element in cmdList) {
+            if (!element.isJsonObject) continue
+            val command = element.asJsonObject
+            val idElement = command.get("id")
+            if (idElement == null || !idElement.isJsonPrimitive) continue
+            val id = idElement.asString
+            if (id.isEmpty()) continue
+            val nameElement = command.get("name")
+            val name = if (nameElement != null && nameElement.isJsonPrimitive) {
+                nameElement.asString
+            } else {
+                ""
+            }
+            if (keywords.any { keyword -> keyword in name.lowercase() || keyword in id.lowercase() }) {
+                return id
+            }
+        }
+        return null
     }
 
     fun doQuit(

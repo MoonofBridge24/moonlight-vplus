@@ -257,6 +257,8 @@ class PcView : ThemedActivity(), AdapterFragmentCallbacks, ShakeDetector.Listene
         private const val AUTO_UNLOCK_ID = 21
         private const val CONNECTION_ROUTES_ID = 22
         private const val RETRY_DIRECT_PROBE_ID = 23
+        private const val SHUTDOWN_ID = 24
+        private const val REBOOT_ID = 25
 
     }
 
@@ -2976,6 +2978,8 @@ class PcView : ThemedActivity(), AdapterFragmentCallbacks, ShakeDetector.Listene
         add(VIEW_DETAILS_ID, R.string.pcview_menu_details, sectionStart = true)
         if (details.pairState == PairState.PAIRED && details.state == ComputerDetails.State.ONLINE) {
             add(SLEEP_ID, R.string.send_sleep_command)
+            add(SHUTDOWN_ID, R.string.send_shutdown_command)
+            add(REBOOT_ID, R.string.send_reboot_command)
         }
         add(
             DISABLE_IPV6_ID,
@@ -3024,6 +3028,14 @@ class PcView : ThemedActivity(), AdapterFragmentCallbacks, ShakeDetector.Listene
             }
             SLEEP_ID -> {
                 withHostRoute(details, onReady = ::handleSleep)
+                true
+            }
+            SHUTDOWN_ID -> {
+                withHostRoute(details, onReady = ::handleShutdown)
+                true
+            }
+            REBOOT_ID -> {
+                withHostRoute(details, onReady = ::handleReboot)
                 true
             }
             VIEW_DETAILS_ID -> {
@@ -3381,6 +3393,28 @@ class PcView : ThemedActivity(), AdapterFragmentCallbacks, ShakeDetector.Listene
         }
         UiHelper.displaySleepConfirmationDialog(this, details, {
             ServerHelper.pcSleep(this, details, binder, null)
+        }, null)
+    }
+
+    private fun handleShutdown(details: ComputerDetails) {
+        val binder = managerBinder
+        if (binder == null) {
+            showToast(getString(R.string.error_manager_not_running))
+            return
+        }
+        UiHelper.displayShutdownConfirmationDialog(this, details, {
+            ServerHelper.pcShutdown(this, details, binder, null)
+        }, null)
+    }
+
+    private fun handleReboot(details: ComputerDetails) {
+        val binder = managerBinder
+        if (binder == null) {
+            showToast(getString(R.string.error_manager_not_running))
+            return
+        }
+        UiHelper.displayRebootConfirmationDialog(this, details, {
+            ServerHelper.pcReboot(this, details, binder, null)
         }, null)
     }
 

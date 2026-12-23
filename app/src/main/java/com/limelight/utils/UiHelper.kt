@@ -349,6 +349,49 @@ object UiHelper {
             .also { AppDialogStyler.installDismissKeys(it) }
     }
 
+    fun displayShutdownConfirmationDialog(
+        parent: Activity,
+        computer: ComputerDetails,
+        onYes: Runnable?,
+        onNo: Runnable?
+    ) {
+        displayHostPowerConfirmationDialog(
+            parent, computer,
+            R.string.pcview_shutdown_confirmation, R.string.quick_btn_shutdown,
+            onYes, onNo
+        )
+    }
+
+    fun displayRebootConfirmationDialog(
+        parent: Activity,
+        computer: ComputerDetails,
+        onYes: Runnable?,
+        onNo: Runnable?
+    ) {
+        displayHostPowerConfirmationDialog(
+            parent, computer,
+            R.string.pcview_reboot_confirmation, R.string.quick_btn_reboot,
+            onYes, onNo
+        )
+    }
+
+    private fun displayHostPowerConfirmationDialog(
+        parent: Activity,
+        computer: ComputerDetails,
+        messageRes: Int,
+        positiveButtonRes: Int,
+        onYes: Runnable?,
+        onNo: Runnable?
+    ) {
+        AlertDialog.Builder(parent, R.style.AppDialogStyle)
+            .setTitle(computer.name)
+            .setMessage(parent.getString(messageRes, computer.name))
+            .setPositiveButton(parent.getString(positiveButtonRes)) { _, _ -> onYes?.run() }
+            .setNegativeButton(parent.getString(R.string.no)) { _, _ -> onNo?.run() }
+            .show()
+            .also { AppDialogStyler.installDismissKeys(it) }
+    }
+
     fun displayDeletePcConfirmationDialog(
         parent: Activity, computer: ComputerDetails,
         onYes: Runnable?, onNo: Runnable?

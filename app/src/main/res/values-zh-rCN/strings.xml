@@ -27,6 +27,16 @@
     <string name="pcview_menu_sleep_fail"> 连接主机睡眠失败 </string>
     <string name="pcview_menu_sleep_sending">正在向 %1$s 发送睡眠指令…</string>
     <string name="pcview_sleep_confirmation">让 %1$s 进入睡眠？正在进行的串流和未保存工作可能会中断。</string>
+    <string name="pcview_menu_shutdown_success">已发送关机指令</string>
+    <string name="pcview_menu_shutdown_fail">发送关机指令失败</string>
+    <string name="pcview_menu_shutdown_sending">正在向 %1$s 发送关机指令…</string>
+    <string name="pcview_menu_shutdown_no_command">主机未配置关机菜单指令，请先在 Foundation Sunshine 的应用「菜单指令」中添加名称含“关机”或“shutdown”的指令</string>
+    <string name="pcview_shutdown_confirmation">让 %1$s 关机？正在进行的串流和未保存工作可能会中断。</string>
+    <string name="pcview_menu_reboot_success">已发送重启指令</string>
+    <string name="pcview_menu_reboot_fail">发送重启指令失败</string>
+    <string name="pcview_menu_reboot_sending">正在向 %1$s 发送重启指令…</string>
+    <string name="pcview_menu_reboot_no_command">主机未配置重启菜单指令，请先在 Foundation Sunshine 的应用「菜单指令」中添加名称含“重启”或“reboot”的指令</string>
+    <string name="pcview_reboot_confirmation">让 %1$s 重启？正在进行的串流和未保存工作可能会中断。</string>
     <string name="pcview_menu_disable_ipv6">禁用 IPv6</string>
     <string name="pcview_menu_enable_ipv6">启用 IPv6</string>
     <string name="pcview_ipv6_disabled">已禁用此电脑的 IPv6 连接</string>
@@ -1226,6 +1236,8 @@
     <string name="scene_saved_successfully">场景%1$d保存成功</string>
     <string name="unable_to_get_pc_address">无法获取PC地址: %1$s</string>
     <string name="send_sleep_command">发送睡眠指令</string>
+    <string name="send_shutdown_command">发送关机指令</string>
+    <string name="send_reboot_command">发送重启指令</string>
     <string name="network_bandwidth_test">网络带宽测试 (iPerf3)</string>
     <string name="no_online_computer_with_running_game">没有找到运行游戏的在线电脑</string>
     <string name="restoring_session">恢复会话: %1$s</string>
@@ -1756,6 +1768,8 @@
     <!-- Quick button labels -->
     <string name="quick_btn_mic">麦克风</string>
     <string name="quick_btn_sleep">睡眠</string>
+    <string name="quick_btn_shutdown">关机</string>
+    <string name="quick_btn_reboot">重启</string>
     <string name="quick_btn_quit">退出</string>
     <string name="quick_btn_win">Win</string>
     <string name="quick_btn_esc">Esc</string>

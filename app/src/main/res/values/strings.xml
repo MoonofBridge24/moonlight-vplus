@@ -37,6 +37,16 @@
     <string name="pcview_menu_sleep_fail">Host sleep failed</string>
     <string name="pcview_menu_sleep_sending">Sending sleep command to %1$s…</string>
     <string name="pcview_sleep_confirmation">Put %1$s to sleep? Active streams and unsaved work may be interrupted.</string>
+    <string name="pcview_menu_shutdown_success">Shutdown command sent</string>
+    <string name="pcview_menu_shutdown_fail">Failed to send shutdown command</string>
+    <string name="pcview_menu_shutdown_sending">Sending shutdown command to %1$s…</string>
+    <string name="pcview_menu_shutdown_no_command">No shutdown menu command found on the host. Add a menu command containing “shutdown” in Foundation Sunshine (Apps → Menu Commands).</string>
+    <string name="pcview_shutdown_confirmation">Shut down %1$s? Active streams and unsaved work may be interrupted.</string>
+    <string name="pcview_menu_reboot_success">Reboot command sent</string>
+    <string name="pcview_menu_reboot_fail">Failed to send reboot command</string>
+    <string name="pcview_menu_reboot_sending">Sending reboot command to %1$s…</string>
+    <string name="pcview_menu_reboot_no_command">No reboot menu command found on the host. Add a menu command containing “reboot” in Foundation Sunshine (Apps → Menu Commands).</string>
+    <string name="pcview_reboot_confirmation">Reboot %1$s? Active streams and unsaved work may be interrupted.</string>
     <string name="pcview_menu_disable_ipv6">Disable IPv6</string>
     <string name="pcview_menu_enable_ipv6">Enable IPv6</string>
     <string name="pcview_menu_open_webui">Open Web Management (Sunshine)</string>
@@ -1508,6 +1518,8 @@
     <string name="scene_saved_successfully">Scene %1$d saved successfully</string>
     <string name="unable_to_get_pc_address">Unable to get PC address: %1$s</string>
     <string name="send_sleep_command">Send Sleep Command</string>
+    <string name="send_shutdown_command">Send Shutdown Command</string>
+    <string name="send_reboot_command">Send Reboot Command</string>
     <string name="network_bandwidth_test">Network Bandwidth Test (iPerf3)</string>
     <string name="no_online_computer_with_running_game">No online computer with running game found</string>
     <string name="restoring_session">Restoring session: %1$s</string>
@@ -2250,6 +2262,8 @@ Tap again to replace it.</string>
     <!-- Quick action labels -->
     <string name="quick_btn_mic">Mic</string>
     <string name="quick_btn_sleep">Sleep</string>
+    <string name="quick_btn_shutdown">Shut down</string>
+    <string name="quick_btn_reboot">Reboot</string>
     <string name="quick_btn_quit">Quit</string>
     <string name="quick_btn_win">Win</string>
     <string name="quick_btn_esc">Esc</string>
