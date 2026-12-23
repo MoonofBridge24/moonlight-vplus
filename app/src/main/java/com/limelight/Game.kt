@@ -2355,6 +2355,11 @@ class Game : ThemedComponentActivity(), SurfaceHolder.Callback,
         if (::remoteImeController.isInitialized) {
             remoteImeController.dispose()
         }
+        // 输入态属于已销毁的 Activity，别让判定器单例残留「正在输入」
+        imeVisible = false
+        hostTextFocused = false
+        imeInputActive = false
+        HostCursorLockTracker.setTextInputActive(false)
         micButtonPositionController = null
         if (::cursorServiceManager.isInitialized) {
             cursorServiceManager.destroy()
@@ -3526,6 +3531,8 @@ class Game : ThemedComponentActivity(), SurfaceHolder.Callback,
         }
         imeInputActive = active
         controllerManager?.elementController?.onTextInputActiveChanged(active)
+        // Windows 打字/删字符时会藏起指针发来「不可见」，这段时间不当作鼠标捕获
+        HostCursorLockTracker.setTextInputActive(active)
     }
 
     private var lastCrownHostCursorVisible: Boolean? = null
@@ -4829,6 +4836,7 @@ class Game : ThemedComponentActivity(), SurfaceHolder.Callback,
         )
         manager.refreshLayout()
         manager.elementController?.onTextInputActiveChanged(imeInputActive)
+        HostCursorLockTracker.setTextInputActive(imeInputActive)
     }
 
     /** Launchers and Desktop do not identify the actual game inside the video frame. */

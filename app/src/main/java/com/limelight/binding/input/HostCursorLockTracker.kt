@@ -4,6 +4,7 @@ import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
 import com.limelight.LimeLog
+import com.limelight.binding.input.advance_setting.element.SmartHideLockPolicy
 
 /**
  * 宿主光标「锁定」判定器：把 LI_CURSOR_UPDATE 的可见性噪声过滤成稳定的锁定状态。
@@ -39,6 +40,14 @@ object HostCursorLockTracker {
     @Volatile
     private var heldMask = 0
 
+    /** 本地输入法可见或宿主文本框聚焦；此时「不可见」报文不当作鼠标捕获证据 */
+    @Volatile
+    private var textInputActive = false
+
+    /** 输入态结束时刻（elapsedRealtime），用于收起输入法后的宽限窗口 */
+    @Volatile
+    private var textInputReleasedAt = 0L
+
     private var lastReleaseAt = 0L
     private var hiddenSince = 0L
     private var confirmToken = 0
@@ -67,6 +76,28 @@ object HostCursorLockTracker {
         handler.post { handleReport(effectivelyVisible) }
     }
 
+    /**
+     * 输入态（本地输入法可见或宿主文本框聚焦）变化。
+     *
+     * Windows 在打字、删除文本时会把指针藏起来，被控端随之发来一包「不可见」报文；
+     * 这段时间的不可见不能当作鼠标被捕获，否则收起输入法后光标重新出现会触发
+     * 「锁定 → 解锁」切换，本地光标坐标被重设回屏幕中央，表现为鼠标跳回中心。
+     */
+    fun setTextInputActive(active: Boolean) {
+        if (textInputActive == active) {
+            return
+        }
+        textInputActive = active
+        if (active) {
+            textInputReleasedAt = 0L
+            if (hiddenSince != 0L && !locked) {
+                cancelPending()
+            }
+        } else {
+            textInputReleasedAt = SystemClock.elapsedRealtime()
+        }
+    }
+
     /** 记录本地鼠标键状态，用于识别「按住拖动」场景。 */
     fun onMouseButtonChanged(button: Byte, down: Boolean) {
         val bit = 1 shl (button.toInt() and 0x1F)
@@ -93,6 +124,8 @@ object HostCursorLockTracker {
         hiddenSince = 0L
         locked = false
         known = false
+        textInputActive = false
+        textInputReleasedAt = 0L
     }
 
     private fun handleReport(visible: Boolean) {
@@ -102,6 +135,17 @@ object HostCursorLockTracker {
             cancelPending()
             setLocked(false)
             // 首次报文就把「未锁定」告诉上层，智能隐藏的规则才能凭已知状态生效
+            if (firstReport) {
+                onLockStateChanged?.invoke(locked)
+            }
+            return
+        }
+        // 输入态（及收起后的宽限窗口）下被控端藏指针发出的「不可见」不算捕获
+        if (TextInputCursorHidePolicy.suppressesHiddenReport(
+                textInputActive, textInputReleasedAt, SystemClock.elapsedRealtime()
+            )
+        ) {
+            cancelPending()
             if (firstReport) {
                 onLockStateChanged?.invoke(locked)
             }
@@ -161,4 +205,17 @@ object HostCursorLockTracker {
         LimeLog.info("Host cursor lock: locked=$next")
         onLockStateChanged?.invoke(next)
     }
+}
+
+/**
+ * 输入态下「光标不可见」报文的抑制策略。
+ *
+ * 输入期间（含收起后 [RELEASE_GRACE_MS] 宽限窗口）的不可见报文不进入锁定判定；
+ * 宽限与智能隐藏的输入态宽限保持一致。
+ */
+internal object TextInputCursorHidePolicy {
+    const val RELEASE_GRACE_MS = SmartHideLockPolicy.INPUT_RELEASE_GRACE_MS
+
+    fun suppressesHiddenReport(textInputActive: Boolean, releasedAtMs: Long, nowMs: Long): Boolean =
+        textInputActive || (releasedAtMs > 0L && nowMs - releasedAtMs < RELEASE_GRACE_MS)
 }
