@@ -42,6 +42,10 @@ env:
   SYNC_BRANCH_PREFIX: sync/upstream
   SYNC_TOKEN: ${{ secrets.SYNC_TOKEN }}
   GH_TOKEN: ${{ secrets.SYNC_TOKEN }}
+  # 仓库里同时有 origin（本 fork）和 upstream（上游父仓库）两个远端时，gh 会把默认
+  # 仓库解析成上游父仓库。这里固定成运行工作流的这个仓库，确保所有 gh 命令（PR、
+  # checks、release run）都只作用在本 fork，不会把 PR 开到上游仓库。
+  GH_REPO: ${{ github.repository }}
 
 jobs:
   sync:
@@ -208,7 +212,7 @@ jobs:
         run: |
           set -euo pipefail
           git push --force-with-lease origin "$BRANCH"
-          gh pr create --base "${BASE_BRANCH}" --head "$BRANCH" \
+          gh pr create --repo "$GH_REPO" --base "${BASE_BRANCH}" --head "$BRANCH" \
             --title "chore(sync): 同步上游 ${UPSTREAM_SHA}（${COUNT} 个提交）" \
             --body "$(printf '%s\n' \
               "自动同步 \`${UPSTREAM_REPO}@${UPSTREAM_BRANCH}\` 的更新，合并提交 \`${UPSTREAM_SHA}\`，共 ${COUNT} 个上游提交。" \
