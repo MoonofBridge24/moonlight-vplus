@@ -183,6 +183,8 @@ class Game : ThemedComponentActivity(), SurfaceHolder.Callback,
     var virtualController: VirtualController? = null
     lateinit var panZoomHandler: PanZoomHandler
     private lateinit var remoteImeController: RemoteImeController
+    /** 本地输入法是否正在显示；显示期间智能隐藏按「未锁定」处理 */
+    private var imeInputActive = false
     @Volatile private var destroying = false
     private var audioVibrationService: AudioVibrationService? = null
     private var appliedAudioHapticsSettings: AudioHapticsSettings? = null
@@ -599,6 +601,7 @@ class Game : ThemedComponentActivity(), SurfaceHolder.Callback,
         panZoomHandler = PanZoomHandler(this, streamView, cursorOverlayView, ::updatePipAutoEnter)
         remoteImeController = RemoteImeController(this, streamView, panZoomHandler,
             autoShowEnabled = prefConfig.remoteImeAutoShow)
+        remoteImeController.onImeVisibleChanged = { visible -> updateImeInputActive(visible) }
 
         val backgroundTouchView = findViewById<View>(R.id.backgroundTouchView)
         backgroundTouchView.setOnTouchListener(this)
@@ -3473,6 +3476,11 @@ class Game : ThemedComponentActivity(), SurfaceHolder.Callback,
         )
     }
 
+    private fun updateImeInputActive(active: Boolean) {
+        imeInputActive = active
+        controllerManager?.elementController?.onTextInputActiveChanged(active)
+    }
+
     private var lastCrownHostCursorVisible: Boolean? = null
 
     private fun notifyCrownHostCursorVisibility(visible: Boolean) {
@@ -4773,6 +4781,7 @@ class Game : ThemedComponentActivity(), SurfaceHolder.Callback,
             manager.keyboardUIController?.isVisible == true
         )
         manager.refreshLayout()
+        manager.elementController?.onTextInputActiveChanged(imeInputActive)
     }
 
     /** Launchers and Desktop do not identify the actual game inside the video frame. */

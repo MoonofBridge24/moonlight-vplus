@@ -32,6 +32,9 @@ class RemoteImeController(
     private var latestRevision = -1L
     private var latestInsets: WindowInsetsCompat? = null
     private var imeWasVisible = false
+    private var reportedImeVisible = false
+    /** 本地输入法显示状态变化（主线程）；供智能隐藏在输入期间按未锁定处理 */
+    var onImeVisibleChanged: ((Boolean) -> Unit)? = null
     @Volatile private var disposed = false
     private var generation = 0L
     private val avoidanceSession = ImeAvoidanceSession()
@@ -156,6 +159,7 @@ class RemoteImeController(
             RemoteTextContextPolicy.legacyVisibleBottom(rootTop, root.height, visible.bottom)
         } else null
         val inputMethodVisible = if (insets != null) imeVisible else visibleBottom != null
+        reportImeVisible(inputMethodVisible)
         if (inputMethodVisible) {
             imeWasVisible = true
         } else if (imeWasVisible) {
@@ -201,6 +205,12 @@ class RemoteImeController(
         )
     }
 
+    private fun reportImeVisible(visible: Boolean) {
+        if (reportedImeVisible == visible) return
+        reportedImeVisible = visible
+        onImeVisibleChanged?.invoke(visible)
+    }
+
     fun dispose() {
         disposed = true
         generation++
@@ -214,6 +224,7 @@ class RemoteImeController(
         latestContext = null
         latestInsets = null
         imeWasVisible = false
+        reportedImeVisible = false
         autoShownActivationId = 0L
         streamView.setTextInputEnabled(false)
         avoidanceSession.reset()
@@ -233,6 +244,7 @@ class RemoteImeController(
             latestRevision = -1L
             latestInsets = null
             imeWasVisible = false
+            reportImeVisible(false)
             if (autoOwned) {
                 autoOwned = false
                 (activity.getSystemService(Context.INPUT_METHOD_SERVICE) as? InputMethodManager)

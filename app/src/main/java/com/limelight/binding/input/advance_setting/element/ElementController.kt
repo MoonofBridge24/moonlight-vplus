@@ -148,6 +148,8 @@ class ElementController(private val controllerManager: ControllerManager, layout
     private var smartHideHideWhenLockedExclude = false
     private val smartHiddenElementIds = HashSet<Long>()
     private var hostCursorVisible: Boolean? = null
+    /** 本地输入法正在显示：宿主此时会把系统光标藏起来，不能据此判定鼠标被锁定 */
+    private var textInputActive = false
     /** 程序回写编辑页那个外显开关时置位，免得触发监听器把状态又翻回去 */
     private var bindingSmartHideSwitch = false
 
@@ -927,6 +929,19 @@ class ElementController(private val controllerManager: ControllerManager, layout
         updateSmartHideSummary()
     }
 
+    /**
+     * 本地输入法显示状态变化时调用。输入期间宿主会把系统光标藏起来（文本框焦点 / 自绘插入符），
+     * 光标报文随之变成「不可见」；此时按未锁定处理，输入法收起后再按光标的真实状态重算。
+     */
+    fun onTextInputActiveChanged(active: Boolean) {
+        if (textInputActive == active) {
+            return
+        }
+        textInputActive = active
+        applySmartHide()
+        updateSmartHideSummary()
+    }
+
     private fun reloadSmartHide(configId: Long) {
         val state = smartHideSettings.load(configId)
         smartHideEnabled = state.enabled
@@ -972,7 +987,8 @@ class ElementController(private val controllerManager: ControllerManager, layout
 
     /** 当前鼠标状态下这个按键该不该藏：true = 藏，null = 不参与智能隐藏。 */
     private fun smartHideHidesNow(elementId: Long, locked: Boolean): Boolean? {
-        if (!smartHideEnabled || hostCursorVisible == null || mode !== Mode.Normal) {
+        if (!smartHideEnabled || !SmartHideLockPolicy.hasState(hostCursorVisible, textInputActive) ||
+                mode !== Mode.Normal) {
             return null
         }
         return if (locked) {
@@ -996,8 +1012,8 @@ class ElementController(private val controllerManager: ControllerManager, layout
     }
 
     private fun applySmartHide() {
-        // 光标不可见 = 鼠标被锁定，正在控制视角
-        val locked = hostCursorVisible == false
+        // 光标不可见 = 鼠标被锁定，正在控制视角；输入法弹起时按未锁定处理
+        val locked = SmartHideLockPolicy.isLocked(hostCursorVisible, textInputActive)
         for (element in elementList) {
             val id = element.elementId ?: continue
             val hideNow = smartHideHidesNow(id, locked)
@@ -1051,6 +1067,7 @@ class ElementController(private val controllerManager: ControllerManager, layout
             parts.add(context.getString(R.string.crown_smart_hide_summary_no_target))
         }
         val stateText = when {
+            textInputActive -> context.getString(R.string.crown_smart_hide_mouse_text_input)
             hostCursorVisible == false -> context.getString(R.string.crown_smart_hide_mouse_locked)
             hostCursorVisible == true -> context.getString(R.string.crown_smart_hide_mouse_unlocked)
             else -> context.getString(R.string.crown_smart_hide_mouse_no_signal)
