@@ -16,6 +16,26 @@ class SettingsResourceHygieneTest {
     }
 
     @Test
+    fun storedPreferenceValuesAreNotTranslatable() {
+        val preferences = parse(File(resourceDir, "xml/preferences.xml"))
+        val entryValues = preferences.getElementsByTagName("*").asElementSequence()
+            .map { it.getAttributeNS(ANDROID_NAMESPACE, "entryValues") }
+            .filter { it.startsWith("@array/") }
+            .map { it.removePrefix("@array/") }
+            .toSet()
+        assertTrue(entryValues.isNotEmpty())
+
+        val arrays = File(resourceDir, "values").listFiles().orEmpty()
+            .filter { it.extension == "xml" }
+            .flatMap { parse(it).getElementsByTagName("string-array").asElementSequence().toList() }
+            .associateBy { it.getAttribute("name") }
+        entryValues.forEach { name ->
+            assertEquals("Stored preference values must not be translated: $name",
+                "false", arrays[name]?.getAttribute("translatable"))
+        }
+    }
+
+    @Test
     fun floatBallLongPressPreferenceDefaultsToNoAction() {
         val preferences = parse(File(resourceDir, "xml/preferences.xml"))
         val item = preferences.documentElement.getElementsByTagName("ListPreference")
@@ -140,6 +160,28 @@ class SettingsResourceHygieneTest {
                 if (original.getAttribute("formatted") != "false") {
                     assertEquals("Russian settings formatting mismatch: $name",
                         formats(original.textContent), formats(translated!!.textContent))
+                }
+            }
+    }
+
+    @Test
+    fun partnershipDialogAndItsActionsCoverEveryLocale() {
+        val keys = setOf(
+            "partnership_title", "partnership_summary", "partnership_message",
+            "partnership_copy", "partnership_copy_error", "dialog_button_close", "copy_success"
+        )
+        val placeholder = Regex("%(?:\\d+\\$)?[a-zA-Z]")
+        val defaults = stringValues("values")
+        resourceDir.listFiles().orEmpty()
+            .filter { it.name.startsWith("values-") && (File(it, "strings.xml").isFile || it.name == "values-zh") }
+            .forEach { directory ->
+                val localized = stringValues(directory.name)
+                for (key in keys) {
+                    val value = localized[key].orEmpty()
+                    assertTrue("${directory.name}: missing $key", value.isNotBlank())
+                    assertEquals("${directory.name}: formatting mismatch in $key",
+                        placeholder.findAll(defaults.getValue(key)).map { it.value }.toList(),
+                        placeholder.findAll(value).map { it.value }.toList())
                 }
             }
     }
